@@ -711,8 +711,13 @@ def _supervise(control_fd: int, argv: list[str], lifetime: float) -> int:
                     ).encode()
                     + b"\n"
                 )
-                os.close(1)
-                os.close(2)
+                # Release our pipe writers so the controller can observe EOF.
+                # Keep Python's stdio descriptors valid: closing them underneath
+                # buffered streams can turn successful cleanup into exit 120
+                # when the interpreter flushes at shutdown.
+                with open(os.devnull, "wb") as sink:
+                    os.dup2(sink.fileno(), 1)
+                    os.dup2(sink.fileno(), 2)
                 reported = True
             try:
                 message = control.recv(256)
@@ -1267,22 +1272,33 @@ class NamespacePeers:
             if job.child.poll() is None:
                 pending.append(job)
                 continue
-            if job.control is not None and (
-                job.child.returncode != 0
-                or any(
-                    self.origins.get(item.pid) == job.child.pid
-                    and item.state not in ("Z", "X")
-                    for item in self._owned_processes()
-                )
-            ):
-                self.error = self.error or RuntimeError(
-                    "fixture supervisor exited before owned cleanup"
-                )
-                pending.append(job)
-                continue
             if job.control is not None:
                 for message in self._read_control(job):
                     self._accept_control(job, message)
+                survivors = [
+                    {"pid": item.pid, "birth": item.birth}
+                    for item in self._owned_processes()
+                    if self.origins.get(item.pid) == job.child.pid
+                    and item.state not in ("Z", "X")
+                ]
+                if job.child.returncode != 0 or survivors:
+                    self.events.append(
+                        {
+                            "event": "supervisor-cleanup-failed",
+                            "pid": job.child.pid,
+                            "returncode": job.child.returncode,
+                            "reported": job.cleanup_report is not None,
+                            "survivors": survivors,
+                        }
+                    )
+                    self.error = self.error or RuntimeError(
+                        "fixture supervisor exited before owned cleanup "
+                        f"(status={job.child.returncode}, "
+                        f"reported={job.cleanup_report is not None}, "
+                        f"survivors={len(survivors)})"
+                    )
+                    pending.append(job)
+                    continue
                 if job.admitted and (
                     job.cleanup_report is None
                     or job.cleanup_report.get("ownership_uncertain")
