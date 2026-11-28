@@ -249,6 +249,104 @@ time.sleep(6)
 
 
 class NamespacePeerTests(unittest.TestCase):
+    def test_finished_supervisor_requires_cleanup_proof_and_no_survivors(self) -> None:
+        """Even a zero exit and a clean report cannot excuse a known live child."""
+        with tempfile.TemporaryDirectory() as folder, subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(10)"]
+        ) as survivor:
+            try:
+                identity = process_identity(survivor.pid)
+                self.assertIsNotNone(identity)
+                for case in ("clean", "survivor", "uncertain", "missing"):
+                    control, remote = socket.socketpair()
+                    with self.subTest(case=case), ThreadingHTTPServer(
+                        ("127.0.0.1", 0), http.server.BaseHTTPRequestHandler
+                    ) as peer, control, remote:
+                        control.setblocking(False)
+                        root = Path(folder)
+                        controller = NamespacePeers(
+                            [peer],
+                            root / f"tools-{case}",
+                            [root / "plugins"],
+                            root / f"proof-{case}.json",
+                        )
+                        child = mock.Mock(pid=900001, returncode=0)
+                        child.poll.return_value = 0
+                        job = namespace_peers._Job(child, control, admitted=True)
+                        controller.jobs.append(job)
+                        controller.origins[identity.pid] = child.pid
+                        if case != "missing":
+                            report = {
+                                "event": "cleanup",
+                                "source_sha256": namespace_peers.HELPER_SHA256,
+                                "remaining": [],
+                                "ownership_uncertain": case == "uncertain",
+                            }
+                            remote.sendall(json.dumps(report).encode() + b"\n")
+                        with mock.patch.object(
+                            controller,
+                            "_owned_processes",
+                            return_value=[identity] if case == "survivor" else [],
+                        ):
+                            controller._collect_finished_jobs()
+                        if case == "clean":
+                            self.assertIsNone(controller.error)
+                            self.assertEqual(controller.jobs, [])
+                        else:
+                            self.assertIsNotNone(controller.error)
+                            self.assertEqual(controller.jobs, [job])
+                            if case == "survivor":
+                                self.assertEqual(
+                                    controller.events[-1]["survivors"],
+                                    [{"pid": identity.pid, "birth": identity.birth}],
+                                )
+            finally:
+                survivor.kill()
+
+    def test_supervisor_can_flush_after_releasing_capture_pipes(self) -> None:
+        """Interpreter shutdown must neither retain nor write to CLI capture pipes."""
+        source = namespace_peers.SOURCE_BYTES
+        marker = b"                reported = True\n"
+        self.assertEqual(source.count(marker), 1)
+        # Flush at normal interpreter shutdown, after the supervisor has released
+        # its copies of the pipes. Buffering keeps the probe out of CLI output.
+        instrumented = source.replace(
+            marker,
+            b"                sys.stdout.write('supervisor shutdown probe')\n" + marker,
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            loaded = namespace_peers.load_from_source(
+                instrumented,
+                hashlib.sha256(instrumented).hexdigest(),
+                str(root / "capture-probe.py"),
+            )
+            receipt = root / "proof.json"
+            with ThreadingHTTPServer(
+                ("127.0.0.1", 0), http.server.BaseHTTPRequestHandler
+            ) as peer:
+                controller = loaded.NamespacePeers(
+                    [peer], root / "tools", [root / "plugins"], receipt
+                )
+                try:
+                    result = controller.run(
+                        [sys.executable, "-c", "print('CLI output')"],
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                    )
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "CLI output\n")
+                    self.assertEqual(result.stderr, "")
+                    controller.jobs[-1].child.wait(timeout=5)
+                    controller._collect_finished_jobs()
+                    self.assertIsNone(controller.error)
+                finally:
+                    controller.close()
+            proof = json.loads(receipt.read_text())
+            self.assertTrue(proof["cleanup_confirmed"])
+            self.assertEqual(len(proof["native_cleanup_reports"]), 1)
+
     """Reject arbitrary addresses, duplicate peers and implicit fixture roots."""
 
     def test_exact_bound_loopback_peer_only(self) -> None:

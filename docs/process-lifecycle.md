@@ -57,6 +57,12 @@ deadlines. Ollama native/APP tests are documented in its package guide.
 Offline and standalone installed passes do not establish live-provider or
 governed-signature acceptance. Record the runtime revision, OS and package digest.
 
+The native fake-peer supervisor is test infrastructure. After reporting the CLI
+exit status, it redirects its own stdout and stderr to the null device so the
+controller can drain the CLI pipes without breaking Python's shutdown flush.
+The controller still requires a source-verified cleanup report, a clean supervisor
+exit, and no surviving owned processes.
+
 ### Historical local verification, 2026-10-09
 
 This development checkpoint does not establish public runtime v0.1.0 acceptance;
