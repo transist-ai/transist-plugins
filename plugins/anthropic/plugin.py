@@ -22,7 +22,7 @@ from collections.abc import Iterator
 from typing import Any
 
 PLUGIN_ID = "anthropic"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 SECRET_NAME = "ANTHROPIC_API_KEY"
 MAX_REQUEST = 256 * 1024
 MAX_RESPONSE = 1024 * 1024
@@ -709,12 +709,39 @@ def main() -> int:
             raise ValueError()
     except (ValueError, UnicodeError, RecursionError):
         request = {}
-    previous_term = signal.signal(signal.SIGTERM, _cancel)
+    active = False
+
+    def cancel_active(signum: int, frame: Any) -> None:
+        """Interrupt active work once; leave a completed terminal result intact."""
+        nonlocal active
+        if active:
+            active = False
+            _cancel(signum, frame)
+
+    previous_term = signal.getsignal(signal.SIGTERM)
     try:
-        frame = invoke(request)
+        try:
+            active = True
+            signal.signal(signal.SIGTERM, cancel_active)
+            try:
+                frame = invoke(request)
+            finally:
+                active = False
+        except PluginError as exc:
+            # SIGTERM can also interrupt invoke's own error-to-frame conversion.
+            kind, retryability = ERROR_KINDS[exc.code]
+            frame = result(
+                request,
+                error={
+                    "code": exc.code,
+                    "class": kind,
+                    "retryability": retryability,
+                    "message": str(exc),
+                },
+            )
+        print(json.dumps(frame), flush=True)
     finally:
         signal.signal(signal.SIGTERM, previous_term)
-    print(json.dumps(frame), flush=True)
     return 0
 
 

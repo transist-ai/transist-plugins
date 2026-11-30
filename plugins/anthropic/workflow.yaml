@@ -1,8 +1,8 @@
 schema: transist.flow.v1
 id: anthropic_demo
-version: 0.1.0
+version: 0.1.1
 plugins:
-  anthropic: 0.1.0
+  anthropic: 0.1.1
 inputs:
   model:
     type: string

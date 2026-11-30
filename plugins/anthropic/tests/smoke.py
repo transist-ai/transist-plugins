@@ -26,7 +26,7 @@ def main() -> None:
     for declaration in (
         "schema: transist.plugin.v1",
         "id: anthropic",
-        "version: 0.1.0",
+        "version: 0.1.1",
         "adapter: process",
         "default_provider_kind: external",
         "command: plugin.py",
@@ -87,7 +87,7 @@ def main() -> None:
         handshake, response = assert_app_frames(frames, "anthropic")
         assert handshake["type"] == "app.handshake.response.v1"
         assert handshake["protocol_version"] == response["protocol_version"] == "app.v1"
-        assert handshake["plugin"] == {"id": "anthropic", "version": "0.1.0"}
+        assert handshake["plugin"] == {"id": "anthropic", "version": "0.1.1"}
         assert handshake["adapter_kind"] == "process"
         capabilities = {
             "actions": ["chat_complete"],

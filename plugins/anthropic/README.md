@@ -1,6 +1,6 @@
 # Anthropic Messages provider
 
-`anthropic@0.1.0` is an external APP/process plugin exposing `chat_complete`
+`anthropic@0.1.1` is an external APP/process plugin exposing `chat_complete`
 through the native, non-streaming Anthropic Messages API. Requires Python 3.10+
 on a Unix platform with `SIGALRM`/`setitimer`. Uses only the standard library,
 with no SDK, sibling runtime dependency, child process or temporary storage.
@@ -68,7 +68,7 @@ whitespace-bearing, control-bearing or non-ASCII credentials fail with
 
 ## Runtime Capabilities And Endpoints
 
-- Adapter: `process`; plugin `anthropic@0.1.0`; action `chat_complete`, invoked as
+- Adapter: `process`; plugin `anthropic@0.1.1`; action `chat_complete`, invoked as
   `process:anthropic/chat_complete`; provider kind: `external`. A local-only run
   cannot dispatch this action.
 - Governed policy must grant this version-pinned plugin/action, resolution and
@@ -192,9 +192,9 @@ payload; README/tests/demo workflow are excluded and not installed as runtime
 dependencies. The demo must be installed or packaged separately as a workflow.
 This source package ships no signature.
 
-Published and installed version payloads are immutable. This repository fixes
-maintained releases at `0.1.0`; changes to selected bytes or `package.files`
-require a new digest and matching signature, validated in a fresh home. Never
+Published and installed version payloads are immutable. Version `0.1.1` keeps
+SIGTERM from interrupting the terminal APP result during shutdown. Validate the
+new digest and matching signature in a fresh home. Never
 overwrite `anthropic@0.1.0` in place. Documentation-only changes do not change
 its selected payload. Prepared runs pin installed plugin bytes.
 
@@ -258,7 +258,7 @@ keeping test evidence.
 
 ## Demo workflow
 
-`workflow.yaml` defines `anthropic_demo@0.1.0`, pinned to `anthropic: 0.1.0`, with
+`workflow.yaml` defines `anthropic_demo@0.1.1`, pinned to `anthropic: 0.1.1`, with
 required `model` and `prompt` inputs and a fixed system instruction. Root network
 access is denied; only the `ask` step permits TLS to `api.anthropic.com:443`.
 It binds `ANTHROPIC_API_KEY` through `with.secret_refs`. Configure that runtime
@@ -286,9 +286,9 @@ transist --home ./demo-home plugins inspect anthropic
 transist --home ./demo-home workflows check --path ./workflow.yaml \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./demo-home workflows install --path ./workflow.yaml --approve
-transist --home ./demo-home workflows check --workflow anthropic_demo@0.1.0 \
+transist --home ./demo-home workflows check --workflow anthropic_demo@0.1.1 \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
-transist --home ./demo-home workflows run anthropic-demo --workflow anthropic_demo@0.1.0 \
+transist --home ./demo-home workflows run anthropic-demo --workflow anthropic_demo@0.1.1 \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./demo-home runs show anthropic-demo
 ```
@@ -297,9 +297,9 @@ Run only after check reports `ready`. If check reports eligible missing
 authority, authorize with the same inputs and check again:
 
 ```sh
-transist --home ./demo-home workflows authorize --workflow anthropic_demo@0.1.0 \
+transist --home ./demo-home workflows authorize --workflow anthropic_demo@0.1.1 \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --approve
-transist --home ./demo-home workflows check --workflow anthropic_demo@0.1.0 \
+transist --home ./demo-home workflows check --workflow anthropic_demo@0.1.1 \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 ```
 
@@ -328,7 +328,7 @@ transist-admin plugin sign . --private-key-file ../anthropic-demo-release/signin
   --output ../anthropic.sig
 transist-admin plugin verify . --signature ../anthropic.sig \
   --trust-root-file ../anthropic-demo-release/trust.pub
-transist-admin workflow package ./workflow.yaml --version 0.1.0 \
+transist-admin workflow package ./workflow.yaml --version 0.1.1 \
   --private-key-file ../anthropic-demo-release/signing.key \
   --output ../anthropic-demo-release/workflow-package
 transist --home ./governed-home home init --mode governed
@@ -351,16 +351,16 @@ supply the same external credential/model/prompt. Check and apply only eligible
 missing authority using the exact bound inputs:
 
 ```sh
-transist --home ./governed-home workflows check --workflow anthropic_demo@0.1.0 \
+transist --home ./governed-home workflows check --workflow anthropic_demo@0.1.1 \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 # If check reports eligible missing authority:
-transist --home ./governed-home workflows authorize --workflow anthropic_demo@0.1.0 \
+transist --home ./governed-home workflows authorize --workflow anthropic_demo@0.1.1 \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --approve
-transist --home ./governed-home workflows check --workflow anthropic_demo@0.1.0 \
+transist --home ./governed-home workflows check --workflow anthropic_demo@0.1.1 \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 # Only after status is ready:
 transist --home ./governed-home workflows run anthropic-trusted-demo \
-  --workflow anthropic_demo@0.1.0 --trusted-execution \
+  --workflow anthropic_demo@0.1.1 --trusted-execution \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./governed-home runs show anthropic-trusted-demo
 ```
@@ -368,8 +368,8 @@ transist --home ./governed-home runs show anthropic-trusted-demo
 To uninstall a version, select the home explicitly:
 
 ```sh
-transist --home ./demo-home plugins uninstall anthropic --version 0.1.0
-transist --home ./governed-home plugins uninstall anthropic --version 0.1.0
+transist --home ./demo-home plugins uninstall anthropic --version 0.1.1
+transist --home ./governed-home plugins uninstall anthropic --version 0.1.1
 ```
 
 Failed resumable runs can still pin the package. If removal reports a run pin,
