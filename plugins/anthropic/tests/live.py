@@ -91,7 +91,7 @@ def main() -> int:
         if (
             handshake.get("type") != "app.handshake.response.v1"
             or handshake.get("protocol_version") != "app.v1"
-            or handshake.get("plugin") != {"id": "anthropic", "version": "0.1.0"}
+            or handshake.get("plugin") != {"id": "anthropic", "version": "0.1.1"}
             or response.get("type") != "app.invoke.result.v1"
             or response.get("protocol_version") != "app.v1"
             or response.get("invoke_id") != "live-smoke"

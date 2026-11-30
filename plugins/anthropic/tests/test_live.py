@@ -35,7 +35,7 @@ def completed(response: object = None) -> subprocess.CompletedProcess:
     handshake = {
         "type": "app.handshake.response.v1",
         "protocol_version": "app.v1",
-        "plugin": {"id": "anthropic", "version": "0.1.0"},
+        "plugin": {"id": "anthropic", "version": "0.1.1"},
     }
     return subprocess.CompletedProcess(
         [], 0, json.dumps(handshake) + "\n" + json.dumps(response) + "\n", ""

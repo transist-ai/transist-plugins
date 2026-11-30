@@ -685,7 +685,7 @@ class ContractTests(unittest.TestCase):
             code, frames, stderr = run_process_plugin_main(plugin, request())
         self.assertEqual((code, stderr), (0, ""))
         self.assertEqual(len(frames), 2)
-        self.assertEqual(frames[0]["plugin"], {"id": "anthropic", "version": "0.1.0"})
+        self.assertEqual(frames[0]["plugin"], {"id": "anthropic", "version": "0.1.1"})
         self.assertEqual(
             frames[0]["capabilities"],
             {
@@ -724,6 +724,36 @@ class ContractTests(unittest.TestCase):
         self.assertEqual((code, stderr), (0, ""))
         assert_canonical_error(frames[-1]["error"], "cancelled")
         self.assertEqual(signal.getsignal(signal.SIGTERM), previous)
+
+    def test_late_sigterm_preserves_terminal_timeout_during_restoration(self) -> None:
+        """Deliver a real SIGTERM at the previously failing restoration boundary."""
+        original = signal.getsignal(signal.SIGTERM)
+        install = signal.signal
+        delivered = []
+
+        def interrupt_restore(signum, handler):
+            if signum == signal.SIGTERM and handler == original:
+                delivered.append(signum)
+                signal.raise_signal(signum)
+            return install(signum, handler)
+
+        try:
+            with (
+                mock.patch.object(signal, "signal", side_effect=interrupt_restore),
+                mock.patch.object(
+                    plugin,
+                    "perform_request",
+                    side_effect=plugin.PluginError(
+                        "timeout_error", "provider request timed out"
+                    ),
+                ),
+            ):
+                code, frames, stderr = run_process_plugin_main(plugin, request())
+        finally:
+            install(signal.SIGTERM, original)
+        self.assertEqual(delivered, [signal.SIGTERM])
+        self.assertEqual((code, len(frames), stderr), (0, 2, ""))
+        assert_canonical_error(frames[1]["error"], "timeout_error")
 
     def test_selected_payload_and_schemas(self) -> None:
         """Check explicit runtime payload and Draft 2020-12 structural contracts."""
