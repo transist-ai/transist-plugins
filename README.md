@@ -14,11 +14,14 @@ derived runtime schemas retain [MPL-2.0](tests/contracts/LICENSE). See
 
 ## Prerequisites and shell quickstart
 
-Install and verify the public [Transist v0.1.0 release](https://github.com/transist-ai/transist/releases/tag/v0.1.0)
-using the pinned [artifact verification instructions](https://github.com/transist-ai/transist/blob/v0.1.0/docs/public/reference/release-artifact-verification.md).
-Both `transist --version` and
-`transist-admin --version` must report `0.1.0`. The pinned runtime commit is
-`44a762cdd8ec2d967497dbd5be5534618da61ec6`; see [compatibility](docs/compatibility.md).
+See the [latest published Transist runtime](https://github.com/transist-ai/transist/releases/latest).
+The recorded plugin validation baseline remains **v0.1.0**, commit
+`44a762cdd8ec2d967497dbd5be5534618da61ec6`; later runtime releases require
+their own compatibility validation. For the documented baseline checks,
+install matching [v0.1.0 runtime and admin binaries](https://github.com/transist-ai/transist/releases/tag/v0.1.0)
+and follow the [artifact verification instructions](https://github.com/transist-ai/transist/blob/v0.1.0/docs/public/reference/release-artifact-verification.md).
+Both `transist --version` and `transist-admin --version` must report `0.1.0`;
+see [compatibility](docs/compatibility.md).
 Use Python 3.11 for the shell example and local validation. Other packages may
 require Go, additional CLIs, local services or Docker; read their guides first.
 
