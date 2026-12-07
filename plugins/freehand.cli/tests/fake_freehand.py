@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Synthetic Freehand executable: exercise the wire without a model or network."""
+
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+KEY = "fixture-only-freehand-canary"
+
+
+def emit(**event: object) -> None:
+    """Write one Freehand JSON event."""
+    print(json.dumps(event), flush=True)
+
+
+def main() -> int:
+    """Check launch context and exercise headless success and failure cases."""
+    args = sys.argv[1:]
+    assert args[:3] == ["-p", "-", "--json"]
+    assert args[args.index("--api-key-env") + 1] == "FREEHAND_API_KEY"
+    assert os.environ["FREEHAND_API_KEY"] == KEY
+    assert "OTHER_PROVIDER_KEY" not in os.environ
+    home = Path(os.environ["FREEHAND_HOME"])
+    assert home != Path(os.environ["HOME"])
+    assert KEY not in (home / "config.json").read_text()
+    task = sys.stdin.read()
+    model = args[args.index("--model") + 1]
+    emit(type="session", schema=1, version="0.1.3", path=str(home))
+    emit(type="model_call", turn=1)
+    if model == "wait":
+        time.sleep(30)
+    if model == "overflow":
+        print(" " * (1024 * 1024 + 1), flush=True)
+        return 0
+    if model == "no-result":
+        emit(type="text", delta="looks like an answer")
+        return 0
+    if model == "nonzero":
+        emit(type="result", status="error", summary=KEY)
+        print(KEY, file=sys.stderr)
+        return 1
+    if model == "bound-io":
+        assert Path.cwd().name == "workspace"
+        assert task.startswith("Check this café task.")
+        assert "This is managed context." in task
+    if model == "composed":
+        assert "Use the supplied skill." in task
+        assert "Fix the example." in task
+    emit(type="tool_end", result="extra tool output")
+    emit(type="text", delta="not the final answer")
+    emit(
+        type="result",
+        status="done",
+        summary=KEY if model == "reflect-key" else "Complete answer café\n",
+        model=model,
+        usage={"input_tokens": 9, "cached_tokens": 2, "output_tokens": 4},
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

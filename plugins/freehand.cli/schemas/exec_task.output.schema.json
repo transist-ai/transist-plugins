@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["response", "model", "provider"],
+  "properties": {
+    "response": { "type": "string", "minLength": 1 },
+    "model": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "provider": { "enum": ["openai-responses", "anthropic", "openai-chat"] }
+  }
+}

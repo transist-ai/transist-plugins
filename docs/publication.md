@@ -2,7 +2,7 @@
 
 Export only approved current files into a new directory. Do not publish this
 working repository's history as a substitute for a reviewed clean snapshot.
-The public inventory is 16 packages under `plugins/<id>/`; ignored/private root
+The public inventory is under `plugins/<id>/`; ignored/private root
 material, credentials, generated artifacts, and local binaries are excluded.
 
 For initial publication, publish an **unsigned source-only v0.1.0 release** with all 16 package/demo
