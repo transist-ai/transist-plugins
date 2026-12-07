@@ -1,0 +1,31 @@
+schema: transist.flow.v1
+id: freehand_cli_demo
+version: 0.1.0
+plugins:
+  freehand.cli: 0.1.0
+inputs:
+  workspace:
+    type: string
+    required: true
+  prompt:
+    type: string
+    required: true
+  model:
+    type: string
+    required: true
+workspace:
+  path: "{{inputs.workspace}}"
+  access: read_only
+network:
+  mode: none
+steps:
+  - id: ask
+    uses: process:freehand.cli/exec_task
+    prompt: "{{inputs.prompt}}"
+    network:
+      mode: allowlist
+      allow_hosts: [api.openai.com]
+      allow_ports: [443]
+    with:
+      model: "{{inputs.model}}"
+      secret_refs: [FREEHAND_API_KEY]

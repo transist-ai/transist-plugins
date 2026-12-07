@@ -33,7 +33,7 @@ hashes and the explicit package-local bundle transformation are recorded in
 [provenance-step-10.json](provenance-step-10.json). Tests compare all six bundled
 definition sets and their selected payloads with these offline sources. Bundle
 schemas omit upstream `$id` rather than claiming an altered schema is canonical.
-The derived `plugins/{codex.cli,cursor.cli,github.copilot.cli,opencode.cli,openspec,shell}/schemas/gate-decision.schema.json`
+The derived `plugins/{codex.cli,cursor.cli,freehand.cli,github.copilot.cli,opencode.cli,openspec,shell}/schemas/gate-decision.schema.json`
 files retain MPL-2.0, including their upstream definition content. Other original
 package files remain Apache-2.0. No runtime test requires a sibling checkout.
 

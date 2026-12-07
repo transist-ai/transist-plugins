@@ -53,6 +53,7 @@ RUNNERS = (
     Runner("text-http", "plugins/text.http/tests/e2e.py", ("text.http",)),
     Runner("openai", "plugins/openai.compatible/tests/e2e.py", ("openai.compatible",)),
     Runner("anthropic", "plugins/anthropic/tests/e2e.py", ("anthropic",)),
+    Runner("freehand", "plugins/freehand.cli/tests/e2e.py", ("freehand.cli",)),
     Runner("openspec", "plugins/openspec/tests/e2e.py", ("openspec",)),
     Runner(
         "optional-cli",

@@ -1,4 +1,4 @@
-"""Lock the initial public catalog and its active release instructions."""
+"""Lock the public catalog and its active release instructions."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ PACKAGES = frozenset(
         "anthropic",
         "codex.cli",
         "cursor.cli",
+        "freehand.cli",
         "git.cli",
         "git.mcp",
         "github.cli",

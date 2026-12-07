@@ -87,7 +87,7 @@ python3 -B scripts/check_installed.py \
 gitleaks dir --redact --no-banner "$EXPORT"
 ```
 
-Require all 16 packages in offline coverage and all 15 registered installed
+Require all public packages in offline coverage and all registered installed
 runners, with zero required-suite skips or zero-test substitutes. Run additional
 deterministic suites outside the runners, including the
 [Tika/Qdrant fixture](../tests/services/tika_qdrant/README.md), using their

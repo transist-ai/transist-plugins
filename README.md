@@ -5,7 +5,7 @@ the runtime for explicit, repository-local workflows. Plugins connect declared
 steps to commands, services and MCP tools; workflows define their inputs,
 authority and ordering. Model-backed CLIs are optional participants.
 
-All **16 public packages** live under `plugins/<id>/`, initially at **0.1.0**.
+All **17 public packages** live under `plugins/<id>/`, initially at **0.1.0**.
 After initial publication, plugins may be [versioned independently](docs/authoring.md#plugin-version-policy).
 This is an **unsigned, source-only publication**, with no publisher-signed bundles
 or trust root. Original companion source is [Apache-2.0](LICENSE); vendored and
@@ -56,6 +56,7 @@ the runtime rejects symlink traversal in runtime-home paths.
 | [github.copilot.cli](plugins/github.copilot.cli/README.md) | `process` | Copilot CLI wrapper |
 | [codex.cli](plugins/codex.cli/README.md) | `process` | Codex CLI wrapper |
 | [cursor.cli](plugins/cursor.cli/README.md) | `process` | Cursor CLI wrapper |
+| [freehand.cli](plugins/freehand.cli/README.md) | `process` | Lightweight Microsoft Freehand CLI wrapper |
 | [opencode.cli](plugins/opencode.cli/README.md) | `process` | OpenCode CLI wrapper |
 | [jira.rest](plugins/jira.rest/README.md) | `process` | Jira REST operations |
 | [openspec](plugins/openspec/README.md) | `process` | Plan/verify wrapper with backend CLIs |
