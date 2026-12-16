@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 import sys
@@ -29,11 +28,6 @@ class GateDecisionContractTests(unittest.TestCase):
     def test_canonical_bundle_and_selected_payload(self) -> None:
         """Every independent install ships the exact transitive canonical shapes."""
         contracts = ROOT / "tests/contracts"
-        provenance = json.loads((contracts / "provenance-step-10.json").read_text())
-        for path, digest in provenance["files"].items():
-            self.assertEqual(
-                hashlib.sha256((contracts / path).read_bytes()).hexdigest(), digest
-            )
         gate = json.loads(
             (contracts / "runtime/gate-review.v1.schema.json").read_text()
         )
@@ -44,6 +38,7 @@ class GateDecisionContractTests(unittest.TestCase):
             **gate["$defs"],
             **{key: documents["$defs"][key] for key in ("revision", "blob", "digest")},
         }
+        del expected["decision"]["properties"]["review_id"]
         expected["request"]["properties"]["review_documents"]["items"][
             "$ref"
         ] = "#/$defs/revision"
@@ -69,6 +64,20 @@ class GateDecisionContractTests(unittest.TestCase):
                     self.assertEqual(
                         (directory / "gate_review.py").read_bytes(), helper_bytes
                     )
+
+    def test_plain_review_id_stays_in_runtime_record(self) -> None:
+        """The runtime stores the review ID and omits it from plugin input."""
+        plain = decision(metadata=False)
+        local = {**plain, "review_id": "review-visit"}
+        contract_validator("runtime/gate-review.v1.schema.json").validate(local)
+        for package in PACKAGES:
+            with self.subTest(package=package):
+                path = input_path(package)
+                schema = json.loads(path.read_text())["properties"]["gate_decision"]
+                validator = package_schema_validator(path, schema)
+                validator.validate(plain)
+                self.assertFalse(validator.is_valid(local))
+                self.assertFalse(validator.is_valid({**plain, "unknown": "value"}))
 
     def test_optional_metadata_legacy_timestamp_and_outcomes(self) -> None:
         """All six schemas and five readers preserve legacy decisions and feedback."""

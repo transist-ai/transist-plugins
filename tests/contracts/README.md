@@ -5,12 +5,13 @@ helper digests at the same release commit. Offline parity checks use those exact
 digests rather than an optional sibling development checkout; they do not equate
 the complete bundled and companion shell packages or their signatures.
 
-All **seven vendored schemas** match the public Transist **v0.1.0** source
-byte-for-byte at commit **`44a762cdd8ec2d967497dbd5be5534618da61ec6`**.
-[provenance-public-v0.1.0.json](provenance-public-v0.1.0.json) records the verified
-public repository, tag, exact source paths and per-file SHA-256 hashes. No schema
-bytes changed in this comparison. Source:
-[public runtime schemas](https://github.com/transist-ai/transist/tree/v0.1.0/schemas).
+All **seven vendored schemas** match the Transist **v0.2.0 candidate** at commit
+`c38db26a72b3451e7069c86752ad2e7028fe7d72` byte-for-byte.
+[provenance-public-v0.2.0.json](provenance-public-v0.2.0.json) records the target
+release, source commit, paths and SHA-256 hashes. Only the canonical gate review
+schema changed since v0.1.0. Its optional `review_id` stays in local runtime
+records. The runtime drops it before sending the decision to a plugin, so the
+packaged gate schemas retain their earlier shape.
 
 They cover APP messages, the transitive TEP error reference and runtime
 gate/document contracts. Tests load them locally by `$id`; no sibling checkout
@@ -19,6 +20,9 @@ acceptance; current both-platform results are [recorded separately](../../docs/v
 Refreshes must preserve exact upstream bytes and record verified provenance.
 
 ## Historical provenance and derived bundles
+
+[provenance-public-v0.1.0.json](provenance-public-v0.1.0.json) preserves the
+previous release's source and hashes.
 
 Step 6 rechecked all five existing schema files against the clean local runtime
 Step 5 commit `8c5721f0aa256a15bfc4d77b43203a9f5ad157fd` (0.12.0). They already
