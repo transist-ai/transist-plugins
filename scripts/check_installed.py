@@ -48,6 +48,11 @@ class Runner:
 
 
 RUNNERS = (
+    Runner(
+        "runtime-compatibility",
+        "tests/e2e_runtime_compatibility.py",
+        ("runtime-compatibility",),
+    ),
     Runner("http", "plugins/http/tests/e2e.py", ("http",)),
     Runner("git-mcp", "plugins/git.mcp/tests/e2e.py", ("git.mcp",)),
     Runner("text-http", "plugins/text.http/tests/e2e.py", ("text.http",)),

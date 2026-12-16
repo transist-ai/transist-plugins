@@ -35,6 +35,7 @@ class InstalledCheckerTests(unittest.TestCase):
         actual.add("tests/e2e_document_actions.py")
         actual.add("tests/e2e_review_actions.py")
         actual.add("tests/e2e_gate_decision_contract.py")
+        actual.add("tests/e2e_runtime_compatibility.py")
         inventory = {runner.path for runner in checker.RUNNERS}
         self.assertLessEqual(actual, inventory)
         self.assertEqual(len(inventory), len(checker.RUNNERS))
@@ -57,6 +58,10 @@ class InstalledCheckerTests(unittest.TestCase):
             [r.name for r in checker.select(["gate-contract"])], ["gate-contract"]
         )
         self.assertIn("gate-contract", [r.name for r in checker.select([])])
+        self.assertEqual(
+            [r.name for r in checker.select(["runtime-compatibility"])],
+            ["runtime-compatibility"],
+        )
         for package in (
             "shell",
             "codex.cli",
