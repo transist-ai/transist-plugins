@@ -357,7 +357,9 @@ class InstalledDocuments(unittest.TestCase):
     """Run each changed package in its own fresh home; never replace an install."""
 
     @contextmanager
-    def fixture(self, package: str) -> Iterator[None]:
+    def fixture(
+        self, package: str, setup: Callable[[], None] | None = None
+    ) -> Iterator[None]:
         """Copy the finite payload and install a fixture-only provider wrapper."""
         with disposable_directory("document-actions-") as temporary:
             self.root = Path(temporary).resolve()
@@ -376,6 +378,8 @@ class InstalledDocuments(unittest.TestCase):
                 "OPENAI_COMPATIBLE_API_KEY": "fixture-only-chat-secret",
             }
             self.env["JIRA_AUTH_HEADER"] = "Basic fixture-only"
+            if setup is not None:
+                setup()
             target = self.source / "package"
             target.mkdir()
             source = ROOT / "plugins" / package
@@ -385,8 +389,9 @@ class InstalledDocuments(unittest.TestCase):
                 path = target / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source / relative, path)
-            manifest["prerequisites"] = {"binaries": [{"name": "python3"}]}
-            if package not in ("shell", "openai.compatible"):
+            if package != "freehand.cli":
+                manifest["prerequisites"] = {"binaries": [{"name": "python3"}]}
+            if package not in ("shell", "openai.compatible", "freehand.cli"):
                 wrapper = target / "fixture.py"
                 wrapper.write_text(
                     "#!/usr/bin/env python3\n"

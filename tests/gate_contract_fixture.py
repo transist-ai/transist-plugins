@@ -8,6 +8,7 @@ from typing import Iterator
 PACKAGES = (
     "codex.cli",
     "cursor.cli",
+    "freehand.cli",
     "github.copilot.cli",
     "opencode.cli",
     "openspec",

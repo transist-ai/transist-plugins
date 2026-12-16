@@ -61,6 +61,7 @@ class InstalledCheckerTests(unittest.TestCase):
             "shell",
             "codex.cli",
             "cursor.cli",
+            "freehand.cli",
             "github.copilot.cli",
             "opencode.cli",
             "openspec",
@@ -78,23 +79,13 @@ class InstalledCheckerTests(unittest.TestCase):
 
     def test_gate_fixture_covers_every_selected_binding(self) -> None:
         """The finite gate runner cannot omit either Cursor action or a package."""
-        packages = (
-            "codex.cli",
-            "cursor.cli",
-            "github.copilot.cli",
-            "opencode.cli",
-            "openspec",
-            "shell",
-        )
         expected = set()
-        for package in packages:
-            manifest = yaml.safe_load(
-                (ROOT / "plugins" / package / "plugin.yaml").read_text()
-            )
+        for path in (ROOT / "plugins").glob("*/plugin.yaml"):
+            manifest = yaml.safe_load(path.read_text())
             expected.update(
-                (package, action["name"])
+                (manifest["id"], action["name"])
                 for action in manifest["actions"]
-                if "transist_gate_decision_v1" in action["bindings"]
+                if "transist_gate_decision_v1" in action.get("bindings", {})
             )
         self.assertEqual(set(gate_fixture.PACKAGES), expected)
         self.assertEqual(len(gate_fixture.PACKAGES), len(expected))

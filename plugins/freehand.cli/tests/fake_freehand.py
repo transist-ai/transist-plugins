@@ -48,6 +48,13 @@ def main() -> int:
     if model == "composed":
         assert "Use the supplied skill." in task
         assert "Fix the example." in task
+    if model in ("gate-request_changes", "gate-approved"):
+        with Path("gate-observations.jsonl").open("a") as observations:
+            observations.write(json.dumps({"model": model}) + "\n")
+        if model == "gate-request_changes":
+            assert "# Requested changes\n\nTighten the wording café" in task
+        else:
+            assert "# Requested changes" not in task
     emit(type="tool_end", result="extra tool output")
     emit(type="text", delta="not the final answer")
     emit(

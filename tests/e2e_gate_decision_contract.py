@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Real installed document gates through seven actions; fake providers, no skips."""
+"""Exercise installed feedback bindings with deterministic providers."""
 
 from __future__ import annotations
 
 from contextlib import contextmanager
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,7 @@ PACKAGES = (
     ("codex.cli", "exec_task"),
     ("cursor.cli", "exec_task_cli"),
     ("cursor.cli", "exec_task"),
+    ("freehand.cli", "exec_task"),
     ("github.copilot.cli", "exec_task"),
     ("opencode.cli", "exec_task"),
     ("openspec", "generate_plan"),
@@ -29,6 +31,7 @@ PACKAGES = (
 )
 ACTOR = "Gate Fixture Reviewer"
 REASON = "Tighten the wording café"
+FREEHAND_KEY = "fixture-only-freehand-canary"
 OBSERVE = r"""
 def observe(request: dict, prompt: str) -> None:
     "Assert actual provider feedback and retain the runtime-injected decision."
@@ -160,6 +163,12 @@ class InstalledGateContract(documents.InstalledDocuments):
                 change_name="fixture",
                 change_metadata_file=documents.document("state", "write"),
             )
+        elif self.package == "freehand.cli":
+            payload = {
+                "prompt": "Perform the fixture task",
+                "model": f"gate-{outcome}",
+                "secret_refs": ["FREEHAND_API_KEY"],
+            }
         else:
             payload["history_mode"] = "invocation"
             if action == "exec_task" and self.package == "cursor.cli":
@@ -288,6 +297,16 @@ class InstalledGateContract(documents.InstalledDocuments):
             expected = committed.copy()
             expected.pop("review_id", None)
             self.assertEqual(observed, expected)
+        elif self.package == "freehand.cli":
+            self.assertEqual(
+                report["steps"]["consume"]["last_result"]["output"]["response"],
+                "Complete answer café\n",
+            )
+            for path in (*self.run_root.rglob("*"), *self.root.glob("command-*.json")):
+                if path.is_file():
+                    self.assertNotIn(
+                        FREEHAND_KEY.encode(), path.read_bytes(), path.name
+                    )
         else:
             observation = json.loads(
                 (self.workspace / "gate-observations.jsonl")
@@ -305,6 +324,17 @@ class InstalledGateContract(documents.InstalledDocuments):
                 "# Plan" if self.package == "openspec" else documents.ANSWER,
             )
         return report
+
+    def setup_freehand(self) -> None:
+        """Install the existing fake executable before prerequisite checks."""
+        fixture = documents.ROOT / "plugins/freehand.cli/tests/fake_freehand.py"
+        binary_dir = self.workspace / "bin"
+        binary_dir.mkdir()
+        fake = binary_dir / "freehand"
+        shutil.copyfile(fixture, fake)
+        fake.chmod(0o755)
+        self.env["PATH"] = f"{binary_dir}:{self.env['PATH']}"
+        self.env["FREEHAND_API_KEY"] = FREEHAND_KEY
 
     def test_gate_contract(self) -> None:
         """All bindings preserve feedback/approval and reject malformed metadata."""
@@ -326,7 +356,7 @@ class InstalledGateContract(documents.InstalledDocuments):
                 ), mock.patch.object(
                     documents, "disposable_directory", retained_directory
                 ), self.fixture(
-                    package
+                    package, self.setup_freehand if package == "freehand.cli" else None
                 ):
                     self.env["CURSOR_API_KEY"] = "fixture-only-cursor-secret"
                     (self.workspace / "openspec/changes").mkdir(parents=True)

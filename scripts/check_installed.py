@@ -89,6 +89,7 @@ RUNNERS = (
             "shell",
             "codex.cli",
             "cursor.cli",
+            "freehand.cli",
             "github.copilot.cli",
             "opencode.cli",
             "openspec",
