@@ -122,10 +122,13 @@ class InstalledCheckerTests(unittest.TestCase):
             for code, version in (
                 (0, "transist 0.12.0"),
                 (0, "transist 0.11.0"),
-                (0, "transist v0.1.0"),
-                (0, "transist 0.1.0 extra"),
+                (0, "transist 0.1.0"),
+                (0, "transist 0.1.6"),
+                (0, "transist v0.2.0"),
+                (0, "transist 0.2.0 extra"),
+                (0, "transist-admin 0.2.0"),
                 (0, ""),
-                (1, "transist 0.1.0"),
+                (1, "transist 0.2.0"),
             ):
                 with mock.patch.object(
                     checker.subprocess,
@@ -146,7 +149,7 @@ class InstalledCheckerTests(unittest.TestCase):
                     checker.subprocess,
                     "run",
                     return_value=subprocess.CompletedProcess(
-                        [], 0, f"{name} 0.1.0\n", ""
+                        [], 0, f"{name} 0.2.0\n", ""
                     ),
                 ):
                     self.assertEqual(

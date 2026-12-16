@@ -78,7 +78,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             [binary, "--version"], capture_output=True, text=True, timeout=10
         )
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout.strip(), "transist 0.1.0")
+        self.assertEqual(version.stdout.strip(), "transist 0.2.0")
         with disposable_directory() as temp, ExitStack() as cleanup:
             root = pathlib.Path(temp).resolve()
             home, workspace = root / "home", root / "workspace"

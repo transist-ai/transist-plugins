@@ -93,7 +93,7 @@ class OptionalDemoTests(unittest.TestCase):
         version = subprocess.run(
             [runtime_binary(), "--version"], capture_output=True, text=True, check=True
         )
-        self.assertEqual(version.stdout.strip(), "transist 0.1.0")
+        self.assertEqual(version.stdout.strip(), "transist 0.2.0")
         with tempfile.TemporaryDirectory(
             prefix="plugin-optional-e2e-", dir=fixture_base()
         ) as directory, ExitStack() as cleanup:

@@ -217,7 +217,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         for binary in (self.transist, self.admin):
             version = self.command(binary, "--version")
             self.assertEqual(
-                version.stdout.strip(), f"{pathlib.Path(binary).name} 0.1.0"
+                version.stdout.strip(), f"{pathlib.Path(binary).name} 0.2.0"
             )
         self.server = Server()
         self.addCleanup(self.stop_server)

@@ -326,7 +326,7 @@ class E2E:
             ("transist-admin", self.admin),
         ):
             result = self.command([binary, "--version"])
-            assert result.stdout.strip() == f"{name} 0.1.0", "Matching 0.1.0 required"
+            assert result.stdout.strip() == f"{name} 0.2.0", "Matching 0.2.0 required"
             self.summary[name] = {
                 "version": result.stdout.strip(),
                 "sha256": hashlib.sha256(Path(binary).read_bytes()).hexdigest(),
