@@ -116,7 +116,7 @@ Black and flake8 across all Git-listed Python source without
 blanket line-length suppression. Keep future changes focused and preserve that
 baseline rather than reformatting unrelated files in feature pull requests.
 
-For lifecycle validation with the [public v0.1.0 baseline](docs/compatibility.md)
+For lifecycle validation with the [v0.2.0 baseline](docs/compatibility.md)
 in a fresh disposable standalone home (`DEMO_HOME`):
 
 ```sh

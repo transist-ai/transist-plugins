@@ -142,7 +142,7 @@ requires a signed selected plugin payload, imported publisher trust, and a signe
 workflow package; standalone results do not prove governed signing/trust behavior.
 `plugin.yaml` implicitly plus the six `package.files` entries are the entire
 installed payload. README, demo, dev requirements and tests are unselected.
-These commands target public Transist `v0.1.0`: workflow refs are
+These commands target Transist `v0.2.0`: workflow refs are
 positional and explicit run names use `--run-ref`. `--live` selects fresh local MCP
 readiness probes; validation-only checks do not report plugin readiness. It does
 not enable any external Git provider, credential or network call here.
@@ -156,7 +156,7 @@ test helper is required. Run from the companion repository root:
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s plugins/git.mcp/tests -p 'test_*.py' -v > /tmp/git-mcp-unit.log 2>&1
 PYTHONDONTWRITEBYTECODE=1 python3 plugins/git.mcp/tests/e2e.py --keep > /tmp/git-mcp-e2e.log 2>&1
-# Use verified public v0.1.0 executables via TRANSIST_BIN and TRANSIST_ADMIN_BIN,
+# Use verified v0.2.0 executables via TRANSIST_BIN and TRANSIST_ADMIN_BIN,
 # and existing disposable storage via TRANSIST_FIXTURE_BASE.
 BLACK_CACHE_DIR=/tmp/git-mcp-black-cache black --check plugins/git.mcp/server.py plugins/git.mcp/tests > /tmp/git-mcp-format.log 2>&1
 flake8 --max-line-length=100 --extend-ignore=E203,W503 plugins/git.mcp/server.py plugins/git.mcp/tests > /tmp/git-mcp-lint.log 2>&1

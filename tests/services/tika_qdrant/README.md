@@ -139,7 +139,6 @@ HTTPS on the frontend is published to host loopback. The frontend additionally
 uses a bridge network for local daemon port publication (Colima/Desktop). See
 [the package guide](../../../plugins/tika.http/README.md) for invocation and cleanup, and
 [E2E validation](../../../plugins/tika.http/E2E_VALIDATION.md) for historical development results and
-runtime blockers. The current target is public runtime v0.1.0, commit
-`44a762cdd8ec2d967497dbd5be5534618da61ec6`, supporting the opt-in
+runtime blockers. The current target is Transist v0.2.0, which supports the opt-in
 `action_data_v1` projection. Version strings alone do not verify artifact identity;
 the current both-platform gate is [recorded separately](../../../docs/validation.md).

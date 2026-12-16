@@ -156,7 +156,7 @@ workflow-materialized `null` values leave the corresponding CLI flags unset.
 Explicit variants still override the reasoning-effort alias.
 
 The shared offline installed-demo regression targets required-only input
-binding and explicit variant precedence through public Transist v0.1.0:
+binding and explicit variant precedence through Transist v0.2.0:
 `python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py`. It uses disposable
 homes and mocks provider commands, without a live provider request.
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).

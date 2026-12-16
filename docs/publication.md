@@ -5,19 +5,16 @@ working repository's history as a substitute for a reviewed clean snapshot.
 The public inventory is under `plugins/<id>/`; ignored/private root
 material, credentials, generated artifacts, and local binaries are excluded.
 
-For initial publication, publish an **unsigned source-only v0.1.0 release** with all 16 package/demo
-identities and exact pins fixed at `0.1.0`; no publisher-signed bundles or trust
-root are supplied. Target public runtime v0.1.0, commit
-`44a762cdd8ec2d967497dbd5be5534618da61ec6`. The final complete native macOS/Linux
-gate has **passed locally**; [validation](validation.md) defines its reproduction and
-evidence requirements. Required checks use deterministic fixtures without live
-credentials; live-provider acceptance is excluded.
+The catalog is published as unsigned source. No publisher-signed bundles or
+trust roots are supplied. The current gate targets Transist v0.2.0; see
+[validation](validation.md) for status and evidence requirements. Required checks
+use deterministic fixtures without live credentials.
 
 ## Small-step plan
 
 | Step | Deliverable | Acceptance criteria |
 | --- | --- | --- |
-| 1. Review sources | Approved inventory, licenses/NOTICE, package versions, docs and CI | 16 packages; no private/local assets or broken public links; contributor rights reviewed |
+| 1. Review sources | Approved inventory, licenses/NOTICE, package versions, docs and CI | 17 packages; no private/local assets or broken public links; contributor rights reviewed |
 | 2. Validate current bytes | Complete final-snapshot evidence on native macOS and Linux | All required commands pass on both platforms with zero required-suite skips; live providers excluded |
 | 3. Export and inspect | New approved-file directory without source Git history | Export succeeds; gate rerun in destination; independent secrets scan and manual rights review completed |
 | 4. Initialize and publish | Fresh repository metadata and reviewed first commit | Correct author identity and DCO; approved policies; maintainer-approved remote publication |
@@ -38,9 +35,9 @@ assuming a later deletion removes historical exposure.
   ```
 
 - [ ] Pass the complete [release gate](validation.md) with verified public
-  v0.1.0 runtime/admin artifacts on both platforms. Record exact source, artifact,
+  v0.2.0 runtime/admin artifacts on both platforms. Record exact source, artifact,
   binary and inventory/mode identities, commands, exit codes and tool versions.
-  Include all 16 offline packages, all 15 installed runners and additional
+  Include all 17 offline packages, every registered installed runner and additional
   deterministic service suites. Required failures/skips block publication.
   Re-export after any documentation change and repeat against the final bytes.
 - [ ] Review Apache-2.0 LICENSE/NOTICE and third-party provenance. DCO sign-off
@@ -85,7 +82,7 @@ assuming a later deletion removes historical exposure.
 - [ ] Verify fresh author/committer identity and `Signed-off-by:` on each commit;
   initialize new history only after review. Commit/push/publication require the
   maintainer's explicit approval.
-- [ ] Preserve private development history in the approved private archive;
+- [ ] For initial publication only: preserve private development history in the approved private archive;
   publish one reviewed root commit in the fresh repository. Repeat the complete
   both-platform gate on that committed snapshot before public visibility, the
   annotated `v0.1.0` tag and source-only release. Confirm static CI on the exact

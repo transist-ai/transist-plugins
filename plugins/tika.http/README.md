@@ -7,8 +7,7 @@ supported. Runtime input/output persistence still applies.
 
 ## Required runtime release
 
-Use verified public **Transist/admin v0.1.0**, commit
-`44a762cdd8ec2d967497dbd5be5534618da61ec6`, with per-action
+Use verified **Transist/admin v0.2.0** with per-action
 `bindings.input_projection: action_data_v1`. A version string alone does not
 verify artifact identity. Earlier development-build blockers are historical;
 the current public-runtime both-platform gate is [recorded separately](../../docs/validation.md).
@@ -171,7 +170,7 @@ See [historical validation](VALIDATION.md) for its commands, environment and res
 ### Installed real-service E2E (Step 3)
 
 From the repository root, with a local Docker daemon (native Linux, Colima or Docker Desktop),
-`docker-compose`, Python 3.11, and verified public Transist/admin v0.1.0:
+`docker-compose`, Python 3.11, and verified Transist/admin v0.2.0:
 
 ```sh
 TRANSIST_BIN="$TRANSIST_TOOLS_DIR/transist" \

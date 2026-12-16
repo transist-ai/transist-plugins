@@ -107,5 +107,5 @@ env -u PYTHONPATH python3 -B -m unittest discover -s plugins/freehand.cli/tests
 
 For the installed test with a fake CLI, run `scripts/check_installed.py` from
 the repository root with `--package freehand.cli`, explicit Transist and admin
-v0.1.0 binaries, and a disposable fixture base. It checks prompt-file injection,
+v0.2.0 binaries, and a disposable fixture base. It checks prompt-file injection,
 managed-document handoff, usage, evidence and secret confinement.

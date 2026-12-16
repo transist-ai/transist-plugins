@@ -123,7 +123,7 @@ inherited by the service. The E2E CLI child environment is exactly `PATH`,
 Tests require `jsonschema` (verified with 4.26.0); the service does not. APP
 schema tests use the repository's pinned `tests/contracts/app/` contracts,
 without remote schema resolution. E2E targets verified public Transist/admin
-v0.1.0, with explicit `TRANSIST_BIN`, `TRANSIST_ADMIN_BIN` and
+v0.2.0, with explicit `TRANSIST_BIN`, `TRANSIST_ADMIN_BIN` and
 `TRANSIST_FIXTURE_BASE`. Historical development-build evidence does not prove
 public-release acceptance; the final both-platform gate is
 [recorded separately](../../docs/validation.md). Tests are self-contained under this package.

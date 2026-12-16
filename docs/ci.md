@@ -1,9 +1,8 @@
 # Static CI contract
 
-Public release validation targets Transist v0.1.0, commit
-`44a762cdd8ec2d967497dbd5be5534618da61ec6`. Its complete native macOS/Linux
-gate has [separate native results](validation.md). Static CI does not establish that gate
-or produce publisher-signed payloads; publication is unsigned source-only.
+Public release validation targets Transist v0.2.0. See the
+[native macOS and Linux gate](validation.md) for its status. Static CI does not
+establish that gate or produce publisher-signed payloads.
 
 [Plugin checks](../.github/workflows/plugin-ci.yml) runs on pull requests and
 pushes to `main`. One Ubuntu 24.04 job has a five-minute timeout and cancels
