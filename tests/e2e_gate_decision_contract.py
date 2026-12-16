@@ -129,7 +129,9 @@ class InstalledGateContract(documents.InstalledDocuments):
             time.sleep(0.05)
         self.fail(f"run did not reach {status}")
 
-    def launch(self, action: str, outcome: str, invalid: bool = False) -> dict:
+    def launch(
+        self, action: str, outcome: str, invalid: bool = False, *, plain: bool = False
+    ) -> dict:
         """Install a fresh authored caller and decide its real initial-document gate."""
         self.sequence += 1
         self.run_id = f"gate_{self.sequence}"
@@ -167,11 +169,14 @@ class InstalledGateContract(documents.InstalledDocuments):
             "uses": f"process:{self.package}/{action}",
             "with": payload,
         }
+        gate = {"gate_id": "operator-review"}
+        if not plain:
+            gate["review_documents"] = ["context"]
         steps = [
             {
                 "id": "review",
                 "control": "control.gate.manual",
-                "with": {"gate_id": "operator-review", "review_documents": ["context"]},
+                "with": gate,
             },
             consume,
         ]
@@ -231,10 +236,21 @@ class InstalledGateContract(documents.InstalledDocuments):
             return readiness
         self.cli("workflows", "run", self.run_id + "@0.1.0", "--run-ref", self.run_id)
         waiting = self.wait("blocked")
-        request = waiting["steps"]["review"]["last_result"]["output"]["review_request"]
-        self.assertEqual(request["execution"], 1)
-        self.assertEqual(request["review_documents"][0]["execution"], 0)
-        self.cli(
+        if plain:
+            review = json.loads(self.cli("runs", "gate", "review-id", self.run_id))
+            flag, wrong_flag = "--review-id", "--review-request-id"
+            review_id = review["review_id"]
+        else:
+            request = waiting["steps"]["review"]["last_result"]["output"][
+                "review_request"
+            ]
+            review = json.loads(self.cli("runs", "gate", "review-request", self.run_id))
+            self.assertEqual(review["review_request"], request)
+            self.assertEqual(request["execution"], 1)
+            self.assertEqual(request["review_documents"][0]["execution"], 0)
+            flag, wrong_flag = "--review-request-id", "--review-id"
+            review_id = review["review_request_id"]
+        command = (
             "runs",
             "gate",
             "request-changes" if outcome == "request_changes" else "approve",
@@ -242,20 +258,36 @@ class InstalledGateContract(documents.InstalledDocuments):
             "operator-review",
             "--actor",
             ACTOR,
-            "--reason",
-            REASON,
         )
+        if self.package == "shell" and outcome == "request_changes":
+            marker = self.workspace / "provider-called"
+            marker.unlink(missing_ok=True)
+            for arguments in (
+                ("--reason", REASON),
+                (flag, "0" * 64, "--reason", REASON),
+                (wrong_flag, review_id, "--reason", REASON),
+                (flag, review_id),
+            ):
+                self.cli(*command, *arguments, expected_exit=1)
+                self.wait("blocked")
+                self.assertFalse(marker.exists())
+        self.cli(*command, flag, review_id, "--reason", REASON)
         report = self.wait("success")
         history = list((self.run_root / "gates/history").rglob("*.json"))
         self.assertEqual(len(history), 1)
         committed = json.loads(history[0].read_text())
-        self.assertEqual(committed["review_request"], request)
+        if plain:
+            self.assertEqual(committed["review_id"], review_id)
+        else:
+            self.assertEqual(committed["review_request"], request)
         self.assertEqual(committed["decision"], outcome)
         if self.package == "shell":
             observed = json.loads(
                 report["steps"]["consume"]["last_result"]["output"]["stdout"]
             )
-            self.assertEqual(observed, committed)
+            expected = committed.copy()
+            expected.pop("review_id", None)
+            self.assertEqual(observed, expected)
         else:
             observation = json.loads(
                 (self.workspace / "gate-observations.jsonl")
@@ -298,6 +330,8 @@ class InstalledGateContract(documents.InstalledDocuments):
                 ):
                     self.env["CURSOR_API_KEY"] = "fixture-only-cursor-secret"
                     (self.workspace / "openspec/changes").mkdir(parents=True)
+                    if package == "shell":
+                        self.launch(action, "request_changes", plain=True)
                     for outcome in ("request_changes", "approved"):
                         self.launch(action, outcome)
                     marker = self.workspace / "provider-called"
