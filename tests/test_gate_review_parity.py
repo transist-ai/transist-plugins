@@ -30,7 +30,9 @@ from support import (
 from test_gate_decision_contract import input_path
 
 ROOT = Path(__file__).resolve().parents[1]
-FEEDBACK_ACTIONS = tuple(case for case in ACTIONS if case[0] != "shell")
+FEEDBACK_ACTIONS = tuple(
+    case for case in ACTIONS if case[0] not in ("shell", "freehand.cli")
+)
 HELPERS = ("gate_review", "lean_policy", "process_runner", "process_lifecycle")
 
 
@@ -143,7 +145,7 @@ class GateReviewParityTests(unittest.TestCase):
                                 self.assertEqual(
                                     action_schema.is_valid(value), accepted
                                 )
-                                if package == "shell":
+                                if package in ("shell", "freehand.cli"):
                                     continue
                                 self.assertEqual(
                                     module.valid_gate_decision(value), accepted
@@ -180,11 +182,25 @@ class GateReviewParityTests(unittest.TestCase):
                     with self.subTest(package=package, field=label):
                         self.assertTrue(canonical.is_valid(value))
                         self.assertTrue(action_schema.is_valid(value))
-                        if package == "shell":
+                        if package in ("shell", "freehand.cli"):
                             continue
                         self.assertFalse(module.valid_gate_decision(value))
                         with self.assertRaisesRegex(ValueError, "gate_decision"):
                             module.gate_decision_feedback({"gate_decision": value})
+
+    def test_freehand_composes_feedback_from_request_changes_only(self) -> None:
+        """Freehand sends the reason and omits review metadata."""
+        with selected_module("freehand.cli") as module:
+            for outcome in ("request_changes", "approved", "rejected"):
+                with self.subTest(outcome=outcome):
+                    gate = decision(outcome=outcome)
+                    prompt = module._compose(
+                        {"prompt": "Fixture task", "gate_decision": gate}, {}
+                    ).decode()
+                    expected = "Fixture task"
+                    if outcome == "request_changes":
+                        expected += "\n\n# Requested changes\n\n" + gate["reason"]
+                    self.assertEqual(prompt, expected)
 
     def test_legacy_timestamp_and_feedback_distinction(self) -> None:
         """Nested numeric parity never loosens the pre-existing timestamp reader."""

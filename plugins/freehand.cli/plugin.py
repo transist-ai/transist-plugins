@@ -27,6 +27,18 @@ EVENT_BYTES = 1024 * 1024
 RESPONSE_BYTES = 768 * 1024  # Leave room for the rest of the serialized APP frame.
 MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}")
 SAFE_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]{0,63}")
+HTTP_STATUS = re.compile(
+    r"(?: \(HTTP ([0-9]{3})\)(?:, still after retrying for [0-9]+s)?"
+    r"| answered HTTP ([0-9]{3}))$"
+)
+HTTP_FAILURES = {
+    "401": "the provider rejected the API key",
+    "402": "the provider reported insufficient credit or quota",
+    "403": "the provider refused access",
+    "404": "the provider could not find the model or endpoint",
+    "413": "the provider rejected the request size",
+    "429": "the provider rate-limited the request",
+}
 ERRORS = {
     "validation_error": ("validation", "none"),
     "secret_resolution_error": ("secret", "operator"),
@@ -261,6 +273,27 @@ def _run(
             return result, version, child.returncode
 
 
+def _failure_message(event: dict, code: int) -> str:
+    """Classify a Freehand failure without including its raw summary."""
+    fallback = f"Freehand exited with status {code}"
+    if event.get("status") == "stopped_usage_limit":
+        return f"{fallback}: usage limit reached"
+    summary = event.get("summary")
+    if event.get("status") != "error" or not isinstance(summary, str):
+        return fallback
+    header = summary.partition(": ")[0]
+    status = HTTP_STATUS.search(header)
+    if not status:
+        return fallback
+    status_code = status[1] or status[2]
+    if status_code.startswith("5"):
+        return f"{fallback}: the provider returned a server error"
+    reason = HTTP_FAILURES.get(status_code)
+    if reason is None:
+        return fallback
+    return f"{fallback}: {reason}"
+
+
 def _terminal(request: dict, interrupted: Callable[[], bool]) -> dict:
     frame = {
         "status": "success",
@@ -314,9 +347,7 @@ def _terminal(request: dict, interrupted: Callable[[], bool]) -> dict:
         if code == 130:
             raise ActionError("cancelled", "Freehand invocation interrupted")
         if code != 0:
-            raise ActionError(
-                "tool_execution_error", f"Freehand exited with status {code}"
-            )
+            raise ActionError("tool_execution_error", _failure_message(event, code))
         summary = event.get("summary")
         model = event.get("model")
         if (
@@ -412,7 +443,7 @@ def main() -> int:
             return 1
         _emit(
             "app.handshake.response.v1",
-            plugin={"id": "freehand.cli", "version": "0.1.0"},
+            plugin={"id": "freehand.cli", "version": "0.1.1"},
             adapter_kind="process",
             capabilities={
                 "actions": [ACTION],

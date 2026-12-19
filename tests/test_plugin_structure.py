@@ -317,12 +317,29 @@ class PluginStructureTests(unittest.TestCase):
         for reference, diagnostic in (
             ("https://example.org/schema.json", "remote or qualified"),
             ("/schema.json", "must stay inside"),
+            ("../schema.json", "must stay inside"),
             ("%2e%2e/schema.json", "must stay inside"),
             ("missing.schema.json", "unresolved $ref target"),
         ):
             with self.subTest(reference=reference):
                 self.write_schema("input", {"$schema": DRAFT, "$ref": reference})
                 self.assert_rejected(diagnostic)
+
+    def test_dynamic_refs_rejected_only_in_schemas(self) -> None:
+        """Match the runtime's static-reference requirement without banning data."""
+        self.write_schema(
+            "input",
+            {
+                "$schema": DRAFT,
+                "properties": {"$dynamicRef": {"const": {"$dynamicRef": "#local"}}},
+            },
+        )
+        self.assertEqual(check_repository(self.root), [])
+        self.write_schema(
+            "input",
+            {"$schema": DRAFT, "allOf": [{"$dynamicRef": "#local"}]},
+        )
+        self.assert_rejected("$dynamicRef is unsupported")
 
     def test_malformed_documents_and_duplicate_keys(self) -> None:
         """Reject malformed YAML/JSON without including their values in diagnostics."""

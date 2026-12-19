@@ -62,10 +62,10 @@ def validate() -> None:
         tool: output([tool, "--version"]) for tool in ("transist", "transist-admin")
     }
     if versions != {
-        "transist": "transist 0.1.0",
-        "transist-admin": "transist-admin 0.1.0",
+        "transist": "transist 0.2.0",
+        "transist-admin": "transist-admin 0.2.0",
     }:
-        raise RuntimeError("Matching Transist/admin 0.1.0 required")
+        raise RuntimeError("Matching Transist/admin 0.2.0 required")
     architecture = output(["docker", "info", "--format", "{{.Architecture}}"])
     if architecture not in {"aarch64", "arm64"}:
         raise RuntimeError(

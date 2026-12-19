@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Real installed document gates through seven actions; fake providers, no skips."""
+"""Exercise installed feedback bindings with deterministic providers."""
 
 from __future__ import annotations
 
 from contextlib import contextmanager
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,7 @@ PACKAGES = (
     ("codex.cli", "exec_task"),
     ("cursor.cli", "exec_task_cli"),
     ("cursor.cli", "exec_task"),
+    ("freehand.cli", "exec_task"),
     ("github.copilot.cli", "exec_task"),
     ("opencode.cli", "exec_task"),
     ("openspec", "generate_plan"),
@@ -29,6 +31,7 @@ PACKAGES = (
 )
 ACTOR = "Gate Fixture Reviewer"
 REASON = "Tighten the wording café"
+FREEHAND_KEY = "fixture-only-freehand-canary"
 OBSERVE = r"""
 def observe(request: dict, prompt: str) -> None:
     "Assert actual provider feedback and retain the runtime-injected decision."
@@ -129,7 +132,9 @@ class InstalledGateContract(documents.InstalledDocuments):
             time.sleep(0.05)
         self.fail(f"run did not reach {status}")
 
-    def launch(self, action: str, outcome: str, invalid: bool = False) -> dict:
+    def launch(
+        self, action: str, outcome: str, invalid: bool = False, *, plain: bool = False
+    ) -> dict:
         """Install a fresh authored caller and decide its real initial-document gate."""
         self.sequence += 1
         self.run_id = f"gate_{self.sequence}"
@@ -158,6 +163,12 @@ class InstalledGateContract(documents.InstalledDocuments):
                 change_name="fixture",
                 change_metadata_file=documents.document("state", "write"),
             )
+        elif self.package == "freehand.cli":
+            payload = {
+                "prompt": "Perform the fixture task",
+                "model": f"gate-{outcome}",
+                "secret_refs": ["FREEHAND_API_KEY"],
+            }
         else:
             payload["history_mode"] = "invocation"
             if action == "exec_task" and self.package == "cursor.cli":
@@ -167,11 +178,14 @@ class InstalledGateContract(documents.InstalledDocuments):
             "uses": f"process:{self.package}/{action}",
             "with": payload,
         }
+        gate = {"gate_id": "operator-review"}
+        if not plain:
+            gate["review_documents"] = ["context"]
         steps = [
             {
                 "id": "review",
                 "control": "control.gate.manual",
-                "with": {"gate_id": "operator-review", "review_documents": ["context"]},
+                "with": gate,
             },
             consume,
         ]
@@ -231,10 +245,21 @@ class InstalledGateContract(documents.InstalledDocuments):
             return readiness
         self.cli("workflows", "run", self.run_id + "@0.1.0", "--run-ref", self.run_id)
         waiting = self.wait("blocked")
-        request = waiting["steps"]["review"]["last_result"]["output"]["review_request"]
-        self.assertEqual(request["execution"], 1)
-        self.assertEqual(request["review_documents"][0]["execution"], 0)
-        self.cli(
+        if plain:
+            review = json.loads(self.cli("runs", "gate", "review-id", self.run_id))
+            flag, wrong_flag = "--review-id", "--review-request-id"
+            review_id = review["review_id"]
+        else:
+            request = waiting["steps"]["review"]["last_result"]["output"][
+                "review_request"
+            ]
+            review = json.loads(self.cli("runs", "gate", "review-request", self.run_id))
+            self.assertEqual(review["review_request"], request)
+            self.assertEqual(request["execution"], 1)
+            self.assertEqual(request["review_documents"][0]["execution"], 0)
+            flag, wrong_flag = "--review-request-id", "--review-id"
+            review_id = review["review_request_id"]
+        command = (
             "runs",
             "gate",
             "request-changes" if outcome == "request_changes" else "approve",
@@ -242,20 +267,46 @@ class InstalledGateContract(documents.InstalledDocuments):
             "operator-review",
             "--actor",
             ACTOR,
-            "--reason",
-            REASON,
         )
+        if self.package == "shell" and outcome == "request_changes":
+            marker = self.workspace / "provider-called"
+            marker.unlink(missing_ok=True)
+            for arguments in (
+                ("--reason", REASON),
+                (flag, "0" * 64, "--reason", REASON),
+                (wrong_flag, review_id, "--reason", REASON),
+                (flag, review_id),
+            ):
+                self.cli(*command, *arguments, expected_exit=1)
+                self.wait("blocked")
+                self.assertFalse(marker.exists())
+        self.cli(*command, flag, review_id, "--reason", REASON)
         report = self.wait("success")
         history = list((self.run_root / "gates/history").rglob("*.json"))
         self.assertEqual(len(history), 1)
         committed = json.loads(history[0].read_text())
-        self.assertEqual(committed["review_request"], request)
+        if plain:
+            self.assertEqual(committed["review_id"], review_id)
+        else:
+            self.assertEqual(committed["review_request"], request)
         self.assertEqual(committed["decision"], outcome)
         if self.package == "shell":
             observed = json.loads(
                 report["steps"]["consume"]["last_result"]["output"]["stdout"]
             )
-            self.assertEqual(observed, committed)
+            expected = committed.copy()
+            expected.pop("review_id", None)
+            self.assertEqual(observed, expected)
+        elif self.package == "freehand.cli":
+            self.assertEqual(
+                report["steps"]["consume"]["last_result"]["output"]["response"],
+                "Complete answer café\n",
+            )
+            for path in (*self.run_root.rglob("*"), *self.root.glob("command-*.json")):
+                if path.is_file():
+                    self.assertNotIn(
+                        FREEHAND_KEY.encode(), path.read_bytes(), path.name
+                    )
         else:
             observation = json.loads(
                 (self.workspace / "gate-observations.jsonl")
@@ -273,6 +324,17 @@ class InstalledGateContract(documents.InstalledDocuments):
                 "# Plan" if self.package == "openspec" else documents.ANSWER,
             )
         return report
+
+    def setup_freehand(self) -> None:
+        """Install the existing fake executable before prerequisite checks."""
+        fixture = documents.ROOT / "plugins/freehand.cli/tests/fake_freehand.py"
+        binary_dir = self.workspace / "bin"
+        binary_dir.mkdir()
+        fake = binary_dir / "freehand"
+        shutil.copyfile(fixture, fake)
+        fake.chmod(0o755)
+        self.env["PATH"] = f"{binary_dir}:{self.env['PATH']}"
+        self.env["FREEHAND_API_KEY"] = FREEHAND_KEY
 
     def test_gate_contract(self) -> None:
         """All bindings preserve feedback/approval and reject malformed metadata."""
@@ -294,10 +356,12 @@ class InstalledGateContract(documents.InstalledDocuments):
                 ), mock.patch.object(
                     documents, "disposable_directory", retained_directory
                 ), self.fixture(
-                    package
+                    package, self.setup_freehand if package == "freehand.cli" else None
                 ):
                     self.env["CURSOR_API_KEY"] = "fixture-only-cursor-secret"
                     (self.workspace / "openspec/changes").mkdir(parents=True)
+                    if package == "shell":
+                        self.launch(action, "request_changes", plain=True)
                     for outcome in ("request_changes", "approved"):
                         self.launch(action, outcome)
                     marker = self.workspace / "provider-called"

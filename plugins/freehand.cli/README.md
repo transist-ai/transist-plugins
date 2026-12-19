@@ -8,7 +8,7 @@ separately and make `freehand`, `python3` and `bash` available to the runtime.
 
 ## Use in a workflow
 
-Pin `freehand.cli: 0.1.0` and invoke `process:freehand.cli/exec_task`. Start with
+Pin `freehand.cli: 0.1.1` and invoke `process:freehand.cli/exec_task`. Start with
 the [read-only demo](workflow.yaml), which requests network access to
 `api.openai.com:443` only. Put the API key in the runtime's secret store as
 `FREEHAND_API_KEY` and reference it with `with.secret_refs: [FREEHAND_API_KEY]`.
@@ -24,8 +24,8 @@ transist plugins install --home "$DEMO_HOME" --path plugins/freehand.cli/plugin.
 transist plugins inspect --home "$DEMO_HOME" freehand.cli
 transist workflows check --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml
 transist workflows install --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml
-transist workflows check --home "$DEMO_HOME" freehand_cli_demo@0.1.0 --inputs-file inputs.json --live
-transist workflows run --home "$DEMO_HOME" freehand_cli_demo@0.1.0 --inputs-file inputs.json
+transist workflows check --home "$DEMO_HOME" freehand_cli_demo@0.1.1 --inputs-file inputs.json --live
+transist workflows run --home "$DEMO_HOME" freehand_cli_demo@0.1.1 --inputs-file inputs.json
 ```
 
 `inputs.json` supplies `workspace` (a canonical absolute directory), `model`
@@ -64,6 +64,8 @@ and are not rolled back; for a cross-step handoff bind `response_file` to
 ## Output and lifecycle
 
 The final structured `result` event supplies `response`, `model` and `provider`.
+When Freehand exits with an error, the plugin reports the exit code and a fixed
+reason for recognized failures. Raw error summaries and stderr are not saved.
 The plugin never uses streamed narration as the answer. Provider events are
 limited to 1 MiB each and the JSON-encoded answer to 768 KiB. An oversized or
 missing answer fails the step. The plugin reports progress by event type, at
@@ -107,5 +109,5 @@ env -u PYTHONPATH python3 -B -m unittest discover -s plugins/freehand.cli/tests
 
 For the installed test with a fake CLI, run `scripts/check_installed.py` from
 the repository root with `--package freehand.cli`, explicit Transist and admin
-v0.1.0 binaries, and a disposable fixture base. It checks prompt-file injection,
+v0.2.0 binaries, and a disposable fixture base. It checks prompt-file injection,
 managed-document handoff, usage, evidence and secret confinement.

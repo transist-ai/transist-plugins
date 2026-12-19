@@ -48,6 +48,11 @@ class Runner:
 
 
 RUNNERS = (
+    Runner(
+        "runtime-compatibility",
+        "tests/e2e_runtime_compatibility.py",
+        ("runtime-compatibility",),
+    ),
     Runner("http", "plugins/http/tests/e2e.py", ("http",)),
     Runner("git-mcp", "plugins/git.mcp/tests/e2e.py", ("git.mcp",)),
     Runner("text-http", "plugins/text.http/tests/e2e.py", ("text.http",)),
@@ -89,6 +94,7 @@ RUNNERS = (
             "shell",
             "codex.cli",
             "cursor.cli",
+            "freehand.cli",
             "github.copilot.cli",
             "opencode.cli",
             "openspec",
@@ -99,15 +105,15 @@ PACKAGES = frozenset(package for runner in RUNNERS for package in runner.package
 
 
 def executable(raw: str, name: str) -> Path:
-    """Require an explicit executable and exact 0.1.0 identity, never search PATH."""
+    """Require an explicit executable and exact 0.2.0 identity, never search PATH."""
     path = Path(raw)
     if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
         raise ValueError(f"{name} must be an existing absolute executable path")
     result = subprocess.run(
         [str(path), "--version"], capture_output=True, text=True, timeout=10
     )
-    if result.returncode or result.stdout.strip() != f"{name} 0.1.0":
-        raise ValueError(f"{name} must report {name} 0.1.0")
+    if result.returncode or result.stdout.strip() != f"{name} 0.2.0":
+        raise ValueError(f"{name} must report {name} 0.2.0")
     return path.resolve()
 
 

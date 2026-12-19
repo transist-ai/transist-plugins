@@ -116,6 +116,17 @@ def resolved_runtime_temp_environment(
         yield environment
 
 
+def lean_policy_without_release(package: pathlib.Path, version: str) -> bytes:
+    """Verify the invocation metadata version and return policy bytes for comparison."""
+    source = (package / "lean_policy.py").read_bytes()
+    release = f'        "plugin_version": "{version}",\n'.encode()
+    if source.count(release) != 1:
+        raise AssertionError(
+            f"{package.name}: lean policy must report version {version}"
+        )
+    return source.replace(release, b'        "plugin_version": "<release>",\n', 1)
+
+
 def run_process_plugin_subprocess(plugin_dir, invoke_request, timeout=60):
     with resolved_runtime_temp_environment(plugin_dir) as runtime_environment:
         environment = os.environ.copy()

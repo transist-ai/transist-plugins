@@ -15,7 +15,7 @@ import check_plugin_structure  # noqa: E402
 from benchmark_run_persistence import benchmark  # noqa: E402
 from check_plugins import COMPACT_SMOKE_PACKAGES, offline_commands  # noqa: E402
 from check_public_snapshot import candidate_files  # noqa: E402
-from support import validate_json_schema  # noqa: E402
+from support import lean_policy_without_release, validate_json_schema  # noqa: E402
 
 MODEL_PACKAGES = ("codex.cli", "cursor.cli", "github.copilot.cli", "opencode.cli")
 
@@ -86,16 +86,15 @@ class LeanAcceptanceTests(unittest.TestCase):
             self.assertEqual(payload["max_context_file_bytes"], 65536)
             self.assertEqual(payload["max_prompt_bytes"], 98304)
 
-    def test_copied_lean_policy_is_selected_and_identical(self) -> None:
-        """Each model package ships its own exact policy, independent of other roots."""
-        expected = (
-            ROOT / "plugins" / MODEL_PACKAGES[0] / "lean_policy.py"
-        ).read_bytes()
+    def test_copied_lean_policy_matches_except_for_its_package_version(self) -> None:
+        """Each package selects the shared policy with its own metadata version."""
+        policies = set()
         for plugin in MODEL_PACKAGES:
             directory = ROOT / "plugins" / plugin
-            self.assertEqual((directory / "lean_policy.py").read_bytes(), expected)
             manifest = yaml.safe_load((directory / "plugin.yaml").read_text())
             self.assertIn("lean_policy.py", manifest["package"]["files"])
+            policies.add(lean_policy_without_release(directory, manifest["version"]))
+        self.assertEqual(len(policies), 1)
 
     def test_discovery_includes_model_matrix_and_only_supported_compact_smokes(
         self,

@@ -605,7 +605,7 @@ def main() -> int:
                     try:
                         version = driver.cli("--version").stdout.strip()
                         require(
-                            version == "transist 0.1.0",
+                            version == "transist 0.2.0",
                             "runtime version differs from 0.1.0",
                         )
                         driver.initialize()

@@ -56,23 +56,20 @@ class DocumentContractTests(unittest.TestCase):
             copies.append((directory / "file_io.py").read_bytes())
         self.assertEqual(*copies)
         contracts = REPO_ROOT / "tests/contracts"
-        record = json.loads((contracts / "provenance-step-6.json").read_text())
-        gate_record = json.loads((contracts / "provenance-step-10.json").read_text())
         actual = {
             path.relative_to(contracts)
             .as_posix(): hashlib.sha256(path.read_bytes())
             .hexdigest()
             for path in contracts.rglob("*.schema.json")
         }
-        self.assertEqual({**record["sha256"], **gate_record["files"]}, actual)
         public_record = json.loads(
-            (contracts / "provenance-public-v0.1.0.json").read_text()
+            (contracts / "provenance-public-v0.2.0.json").read_text()
         )
         self.assertEqual(public_record["sha256"], actual)
-        self.assertEqual(public_record["source_tag"], "v0.1.0")
+        self.assertEqual(public_record["source_tag"], "v0.2.0")
         self.assertEqual(
             public_record["source_commit"],
-            "44a762cdd8ec2d967497dbd5be5534618da61ec6",
+            "a7c0d1dcba272868eee38be1b116c2456b76826b",
         )
 
     def test_shell_exact_bound_and_output(self) -> None:

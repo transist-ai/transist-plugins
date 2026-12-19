@@ -205,10 +205,12 @@ def check_schema(
         except SchemaError as error:
             raise StructureError(f"{relative}: invalid Draft 2020-12 schema") from error
         if isinstance(current.contents, dict):
-            for keyword in ("$ref", "$dynamicRef"):
-                if keyword not in current.contents:
-                    continue
-                reference = current.contents[keyword]
+            require(
+                "$dynamicRef" not in current.contents,
+                f"{relative}: $dynamicRef is unsupported; use a static $ref",
+            )
+            if "$ref" in current.contents:
+                reference = current.contents["$ref"]
                 parsed = urlsplit(reference)
                 path = unquote(parsed.path)
                 require(
@@ -225,7 +227,7 @@ def check_schema(
                     resolved = resolver.lookup(reference)
                 except Unresolvable as error:
                     raise StructureError(
-                        f"{relative}: unresolved {keyword} target "
+                        f"{relative}: unresolved $ref target "
                         "(missing JSON pointer, anchor or selected file)"
                     ) from error
                 visit(

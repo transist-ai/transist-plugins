@@ -157,7 +157,7 @@ and `reasoning_effort` inputs may be omitted: workflow-materialized `null`
 values leave the corresponding CLI flags unset. Explicit values still select
 the documented model and effort.
 
-Offline installed-demo regression (public Transist v0.1.0, disposable homes, mocked
+Offline installed-demo regression (Transist v0.2.0, disposable homes, mocked
 provider commands; also covers Copilot and OpenCode):
 
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).

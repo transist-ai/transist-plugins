@@ -117,7 +117,7 @@ example `Authorization: Bearer {value}`.
 ## Verification
 
 Unit schema checks require Python's `jsonschema` package. The offline E2E uses
-verified public Transist/admin v0.1.0 executables selected with `TRANSIST_BIN`
+verified Transist/admin v0.2.0 executables selected with `TRANSIST_BIN`
 and `TRANSIST_ADMIN_BIN`, plus disposable storage in `TRANSIST_FIXTURE_BASE`,
 and a working native sandbox. No sibling source-checkout binary is required;
 its only HTTP endpoint is a local fake server.

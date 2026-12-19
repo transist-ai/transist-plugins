@@ -166,7 +166,7 @@ Provider-specific reasoning/cache details are retained in the `usage.json`
 artifact hint, when usage is available.
 
 The shared offline installed-demo regression targets required-only input
-binding and explicit model/effort options through public Transist v0.1.0:
+binding and explicit model/effort options through Transist v0.2.0:
 `python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py`. It uses disposable
 homes and mocks provider commands, without a live GitHub request.
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).

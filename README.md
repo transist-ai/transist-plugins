@@ -5,8 +5,8 @@ the runtime for explicit, repository-local workflows. Plugins connect declared
 steps to commands, services and MCP tools; workflows define their inputs,
 authority and ordering. Model-backed CLIs are optional participants.
 
-All **17 public packages** live under `plugins/<id>/`, initially at **0.1.0**.
-After initial publication, plugins may be [versioned independently](docs/authoring.md#plugin-version-policy).
+All **17 public packages** live under `plugins/<id>/`.
+Plugins are [versioned independently](docs/authoring.md#plugin-version-policy).
 This is an **unsigned, source-only publication**, with no publisher-signed bundles
 or trust root. Original companion source is [Apache-2.0](LICENSE); vendored and
 derived runtime schemas retain [MPL-2.0](tests/contracts/LICENSE). See
@@ -15,13 +15,9 @@ derived runtime schemas retain [MPL-2.0](tests/contracts/LICENSE). See
 ## Prerequisites and shell quickstart
 
 See the [latest published Transist runtime](https://github.com/transist-ai/transist/releases/latest).
-The recorded plugin validation baseline remains **v0.1.0**, commit
-`44a762cdd8ec2d967497dbd5be5534618da61ec6`; later runtime releases require
-their own compatibility validation. For the documented baseline checks,
-install matching [v0.1.0 runtime and admin binaries](https://github.com/transist-ai/transist/releases/tag/v0.1.0)
-and follow the [artifact verification instructions](https://github.com/transist-ai/transist/blob/v0.1.0/docs/public/reference/release-artifact-verification.md).
-Both `transist --version` and `transist-admin --version` must report `0.1.0`;
-see [compatibility](docs/compatibility.md).
+The validation target is **Transist v0.2.0**. Final acceptance is
+[pending](docs/validation.md). Use verified, matching runtime and admin binaries
+that report `0.2.0`; see [compatibility](docs/compatibility.md).
 Use Python 3.11 for the shell example and local validation. Other packages may
 require Go, additional CLIs, local services or Docker; read their guides first.
 
@@ -41,7 +37,7 @@ This checks source and installation; it does not execute a workflow. Follow the
 [shell guide](plugins/shell/README.md) for workflow installation, bound readiness,
 authorization, execution, inspection and cleanup. No provider account is needed.
 Companion shell bytes and signatures are **not interchangeable** with
-[runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.1.0/plugins/shell).
+[runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.2.0/plugins/shell).
 Use a fresh home for changed same-version payloads; preserve older installs and runs.
 The path normalization above is required on macOS, where `/tmp` is a symlink;
 the runtime rejects symlink traversal in runtime-home paths.
@@ -84,8 +80,7 @@ python3 -m pip install -r tests/requirements.txt
 python3 -B scripts/check_static.py
 ```
 
-The **local release-candidate gate passed on native macOS and Linux ARM64**.
-[Validation](docs/validation.md) lists the complete reproduction commands,
+[Validation](docs/validation.md) lists the native macOS and Linux ARM64 commands,
 prerequisites and evidence requirements. Required behavioral checks use
 deterministic fixtures without live credentials; paid/authenticated providers
 are excluded. Offline success does not prove installed execution or live

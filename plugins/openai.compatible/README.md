@@ -88,7 +88,7 @@ egress boundary. Use additional network isolation where required.
 ## Installation
 
 The manifest requires `python3` on `PATH`. Lifecycle and offline E2E commands
-target public Transist v0.1.0. Final both-platform release validation is
+target Transist v0.2.0. Final both-platform release validation is
 [recorded separately](../../docs/validation.md).
 
 ```sh

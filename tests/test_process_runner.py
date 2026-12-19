@@ -536,7 +536,7 @@ class HelperParityTests(unittest.TestCase):
     def test_public_release_shell_helper_parity(self) -> None:
         """Compare exact public-release helper hashes without a sibling checkout."""
         record = json.loads(
-            (ROOT / "tests/contracts/provenance-public-v0.1.0.json").read_text()
+            (ROOT / "tests/contracts/provenance-public-v0.2.0.json").read_text()
         )
         expected = record["runtime_shell_helpers_sha256"]
         self.assertEqual(

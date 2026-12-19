@@ -35,6 +35,7 @@ class InstalledCheckerTests(unittest.TestCase):
         actual.add("tests/e2e_document_actions.py")
         actual.add("tests/e2e_review_actions.py")
         actual.add("tests/e2e_gate_decision_contract.py")
+        actual.add("tests/e2e_runtime_compatibility.py")
         inventory = {runner.path for runner in checker.RUNNERS}
         self.assertLessEqual(actual, inventory)
         self.assertEqual(len(inventory), len(checker.RUNNERS))
@@ -57,10 +58,15 @@ class InstalledCheckerTests(unittest.TestCase):
             [r.name for r in checker.select(["gate-contract"])], ["gate-contract"]
         )
         self.assertIn("gate-contract", [r.name for r in checker.select([])])
+        self.assertEqual(
+            [r.name for r in checker.select(["runtime-compatibility"])],
+            ["runtime-compatibility"],
+        )
         for package in (
             "shell",
             "codex.cli",
             "cursor.cli",
+            "freehand.cli",
             "github.copilot.cli",
             "opencode.cli",
             "openspec",
@@ -78,23 +84,13 @@ class InstalledCheckerTests(unittest.TestCase):
 
     def test_gate_fixture_covers_every_selected_binding(self) -> None:
         """The finite gate runner cannot omit either Cursor action or a package."""
-        packages = (
-            "codex.cli",
-            "cursor.cli",
-            "github.copilot.cli",
-            "opencode.cli",
-            "openspec",
-            "shell",
-        )
         expected = set()
-        for package in packages:
-            manifest = yaml.safe_load(
-                (ROOT / "plugins" / package / "plugin.yaml").read_text()
-            )
+        for path in (ROOT / "plugins").glob("*/plugin.yaml"):
+            manifest = yaml.safe_load(path.read_text())
             expected.update(
-                (package, action["name"])
+                (manifest["id"], action["name"])
                 for action in manifest["actions"]
-                if "transist_gate_decision_v1" in action["bindings"]
+                if "transist_gate_decision_v1" in action.get("bindings", {})
             )
         self.assertEqual(set(gate_fixture.PACKAGES), expected)
         self.assertEqual(len(gate_fixture.PACKAGES), len(expected))
@@ -122,10 +118,13 @@ class InstalledCheckerTests(unittest.TestCase):
             for code, version in (
                 (0, "transist 0.12.0"),
                 (0, "transist 0.11.0"),
-                (0, "transist v0.1.0"),
-                (0, "transist 0.1.0 extra"),
+                (0, "transist 0.1.0"),
+                (0, "transist 0.1.6"),
+                (0, "transist v0.2.0"),
+                (0, "transist 0.2.0 extra"),
+                (0, "transist-admin 0.2.0"),
                 (0, ""),
-                (1, "transist 0.1.0"),
+                (1, "transist 0.2.0"),
             ):
                 with mock.patch.object(
                     checker.subprocess,
@@ -146,7 +145,7 @@ class InstalledCheckerTests(unittest.TestCase):
                     checker.subprocess,
                     "run",
                     return_value=subprocess.CompletedProcess(
-                        [], 0, f"{name} 0.1.0\n", ""
+                        [], 0, f"{name} 0.2.0\n", ""
                     ),
                 ):
                     self.assertEqual(

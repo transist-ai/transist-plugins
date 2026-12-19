@@ -343,10 +343,8 @@ def main():
     prompt_argument = command[-1]
     if command[:4] != ["opencode", "run", "--format", "json"]:
         raise AssertionError("expected OpenCode JSON-mode invocation")
-    if "--dir" not in command or command[command.index("--dir") + 1] != str(
-        workspace_dir
-    ):
-        raise AssertionError("expected the runtime workspace to flow through --dir")
+    if "--dir" in command:
+        raise AssertionError("OpenCode run must use cwd instead of --dir")
     if (
         "--model" not in command
         or command[command.index("--model") + 1] != "openai/gpt-5.1"

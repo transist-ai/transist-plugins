@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 import sys
@@ -29,11 +28,6 @@ class GateDecisionContractTests(unittest.TestCase):
     def test_canonical_bundle_and_selected_payload(self) -> None:
         """Every independent install ships the exact transitive canonical shapes."""
         contracts = ROOT / "tests/contracts"
-        provenance = json.loads((contracts / "provenance-step-10.json").read_text())
-        for path, digest in provenance["files"].items():
-            self.assertEqual(
-                hashlib.sha256((contracts / path).read_bytes()).hexdigest(), digest
-            )
         gate = json.loads(
             (contracts / "runtime/gate-review.v1.schema.json").read_text()
         )
@@ -44,6 +38,7 @@ class GateDecisionContractTests(unittest.TestCase):
             **gate["$defs"],
             **{key: documents["$defs"][key] for key in ("revision", "blob", "digest")},
         }
+        del expected["decision"]["properties"]["review_id"]
         expected["request"]["properties"]["review_documents"]["items"][
             "$ref"
         ] = "#/$defs/revision"
@@ -64,11 +59,25 @@ class GateDecisionContractTests(unittest.TestCase):
                 self.assertIn(
                     "schemas/gate-decision.schema.json", manifest["package"]["files"]
                 )
-                if package != "shell":
+                if package not in ("shell", "freehand.cli"):
                     self.assertIn("gate_review.py", manifest["package"]["files"])
                     self.assertEqual(
                         (directory / "gate_review.py").read_bytes(), helper_bytes
                     )
+
+    def test_plain_review_id_stays_in_runtime_record(self) -> None:
+        """The runtime stores the review ID and omits it from plugin input."""
+        plain = decision(metadata=False)
+        local = {**plain, "review_id": "review-visit"}
+        contract_validator("runtime/gate-review.v1.schema.json").validate(local)
+        for package in PACKAGES:
+            with self.subTest(package=package):
+                path = input_path(package)
+                schema = json.loads(path.read_text())["properties"]["gate_decision"]
+                validator = package_schema_validator(path, schema)
+                validator.validate(plain)
+                self.assertFalse(validator.is_valid(local))
+                self.assertFalse(validator.is_valid({**plain, "unknown": "value"}))
 
     def test_optional_metadata_legacy_timestamp_and_outcomes(self) -> None:
         """All six schemas and five readers preserve legacy decisions and feedback."""
@@ -87,7 +96,7 @@ class GateDecisionContractTests(unittest.TestCase):
                         contract_validator(
                             "runtime/gate-review.v1.schema.json"
                         ).validate(value)
-                        if package != "shell":
+                        if package not in ("shell", "freehand.cli"):
                             self.assertTrue(module.valid_gate_decision(value))
                             feedback = module.gate_decision_feedback(
                                 {"gate_decision": value}
@@ -112,12 +121,13 @@ class GateDecisionContractTests(unittest.TestCase):
                             "runtime/gate-review.v1.schema.json"
                         ).validate(value)
                         self.assertFalse(validator.is_valid(value))
-                        if package != "shell":
+                        if package not in ("shell", "freehand.cli"):
                             self.assertFalse(module.valid_gate_decision(value))
             # The binding remains optional on unrelated invocations.
             base = {
                 "shell": {"command": "true"},
                 "openspec": {"change_name": "fixture"},
+                "freehand.cli": {"prompt": "hello", "model": "fixture"},
             }.get(package, {"prompt": "hello"})
             package_schema_validator(path).validate(base)
 
@@ -133,7 +143,7 @@ class GateDecisionContractTests(unittest.TestCase):
             with mock.patch.dict(sys.modules):
                 sys.modules.pop("gate_review", None)
                 module = load_plugin_module(path.parents[1])
-                if package != "shell":
+                if package not in ("shell", "freehand.cli"):
                     self.assertEqual(
                         Path(module.valid_review_request.__globals__["__file__"]),
                         path.parents[1] / "gate_review.py",
@@ -142,7 +152,7 @@ class GateDecisionContractTests(unittest.TestCase):
                     with self.subTest(package=package, case=label):
                         self.assertFalse(canonical.is_valid(value))
                         self.assertFalse(validator.is_valid(value))
-                        if package != "shell":
+                        if package not in ("shell", "freehand.cli"):
                             self.assertFalse(module.valid_gate_decision(value))
                             with self.assertRaisesRegex(ValueError, "gate_decision"):
                                 module.gate_decision_feedback({"gate_decision": value})
@@ -169,12 +179,12 @@ class GateDecisionContractTests(unittest.TestCase):
                 revision["blob"]["size_bytes"] = 2**64 - 1
                 revision["file_count"] = 1 if kind == "file" else 4294967295
                 validator.validate(value)
-                if package != "shell":
+                if package not in ("shell", "freehand.cli"):
                     self.assertTrue(module.valid_gate_decision(value))
                 # Manifest bytes live behind blob, never inline in the revision.
                 revision["manifest"] = {"files": {}, "directories": []}
                 self.assertFalse(validator.is_valid(value))
-                if package != "shell":
+                if package not in ("shell", "freehand.cli"):
                     self.assertFalse(module.valid_gate_decision(value))
 
     def test_shell_exact_json_forwarding_and_stale_removal(self) -> None:

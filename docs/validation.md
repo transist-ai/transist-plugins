@@ -1,6 +1,12 @@
 # Public release validation
 
-## Status: local release-candidate validation passed
+## Status: pending final validation
+
+The target is Transist v0.2.0. Final acceptance requires the published release
+and a complete gate on native macOS ARM64 and Linux ARM64. See
+[compatibility](compatibility.md) for the reviewed source and upgrade rules.
+
+## Historical results: runtime v0.1.0
 
 The complete gate passed on native **macOS ARM64 and Linux ARM64** on
 2026-11-08 against identical exported source bytes, with zero required-suite
@@ -56,21 +62,29 @@ failures were retained, and complete serial validation passed with the original
 process-exit and cleanup assertions. Run the gates without competing validation
 jobs on the same machine.
 
-## Reproduce the final gate
+## Reproduce the v0.2.0 final gate
 
 Use identical exported source bytes on both platforms and independently verified
-platform-specific runtime release artifacts. Install `tests/requirements.txt` in
-an isolated Python 3.11 environment. Provide native Go, Docker, platform sandbox
-support and the pinned [static tools](ci.md). Unset inherited `PYTHONPATH`.
+platform-specific runtime release artifacts. Unset inherited `PYTHONPATH` before
+installing `tests/requirements.txt` in an isolated Python 3.11 environment.
+Provide native Go, a C compiler for `go test -race`, `gh`, Docker, platform
+sandbox support and the pinned [static tools](ci.md).
 Linux namespace-peer fixtures require controller `setns` privileges. Use a
 dedicated native test VM with a root-owned source/fixture tree and a privileged
 test controller; do not grant capabilities to an operator's Python installation
 or weaken the runtime sandbox. This is a fixture prerequisite, not a plugin
 deployment requirement.
+
+On macOS, use a fixture directory outside `/private/tmp`. Place the source
+export where the Docker daemon can read it; the Tika fixture bind-mounts files
+from the export.
 Set `EXPORT` to the reviewed export, `TRANSIST_BIN` and `TRANSIST_ADMIN_BIN` to
 verified absolute executable paths, and `FIXTURE_BASE` to a fresh existing native
 filesystem directory outside the export and runtime installation. Both binaries
-must report exactly `0.1.0`; no development-runtime fallback is permitted.
+must report exactly `0.2.0`; no development-runtime fallback is permitted.
+Put the directory containing those same binaries first on `PATH` when running
+the Tika/Qdrant validator. The catalog install runner also needs a native `go`
+on `PATH` that works with an isolated `HOME`.
 
 From the exported repository root, run each command separately, retaining its
 exit code and redacted stdout/stderr outside the snapshot:
@@ -87,8 +101,12 @@ python3 -B scripts/check_installed.py \
 gitleaks dir --redact --no-banner "$EXPORT"
 ```
 
-Require all public packages in offline coverage and all registered installed
-runners, with zero required-suite skips or zero-test substitutes. Run additional
+Require offline coverage for all 17 public packages and every registered
+installed runner, with zero required-suite skips or zero-test substitutes. Use
+`scripts/check_installed.py --list` with the same binary and fixture arguments
+to record the runner inventory. The `runtime-compatibility` runner checks
+installation, selected bytes and authored demos; it does not dispatch providers.
+Run additional
 deterministic suites outside the runners, including the
 [Tika/Qdrant fixture](../tests/services/tika_qdrant/README.md), using their
 documented entrypoints. Missing prerequisites and command failures block the gate.

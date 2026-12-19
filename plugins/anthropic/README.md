@@ -198,7 +198,7 @@ new digest and matching signature in a fresh home. Never
 overwrite `anthropic@0.1.0` in place. Documentation-only changes do not change
 its selected payload. Prepared runs pin installed plugin bytes.
 
-The lifecycle commands below target public **Transist/admin v0.1.0**.
+The lifecycle commands below target **Transist/admin v0.2.0**.
 Current both-platform release validation is [recorded separately](../../docs/validation.md).
 Check `transist --version` and
 `transist-admin --version` before following them. Keep private signing keys
@@ -219,7 +219,7 @@ result in a real subprocess. It also tests the system-only `PATH` used by
 runtime readiness probes. Postponed annotation evaluation lets those
 probes handshake on macOS's system Python 3.9; use Python 3.10+ for invocation.
 
-The deterministic E2E runner requires verified public **Transist and transist-admin 0.1.0**,
+The deterministic E2E runner requires verified **Transist and transist-admin 0.2.0**,
 Python 3.10+, and working platform sandbox support. Set explicit `TRANSIST_BIN`,
 `TRANSIST_ADMIN_BIN` and disposable `TRANSIST_FIXTURE_BASE`.
 Missing prerequisites or sandbox failures are errors, never skips.

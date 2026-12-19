@@ -1,6 +1,6 @@
 # `opencode.cli`
 
-Package version: `0.1.0`.
+Package version: `0.1.1`.
 
 ## Gate decision metadata
 
@@ -148,7 +148,7 @@ OpenCode runs through `opencode run`.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:opencode.cli@0.1.0` load, and `action:opencode.cli@0.1.0/exec_task` invoke.
+- Capability grants: adapter invoke, `plugin:opencode.cli@0.1.1` load, and `action:opencode.cli@0.1.1/exec_task` invoke.
 
 The manifest requires `python3` and `opencode` on `PATH`. Optional demo `model`,
 `reasoning_effort`, `variant`, and `agent` inputs may be omitted:
@@ -156,7 +156,7 @@ workflow-materialized `null` values leave the corresponding CLI flags unset.
 Explicit variants still override the reasoning-effort alias.
 
 The shared offline installed-demo regression targets required-only input
-binding and explicit variant precedence through public Transist v0.1.0:
+binding and explicit variant precedence through Transist v0.2.0:
 `python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py`. It uses disposable
 homes and mocks provider commands, without a live provider request.
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).
@@ -387,6 +387,6 @@ python3 ./plugins/opencode.cli/tests/live.py
 ```bash
 transist workflows check --path ./plugins/opencode.cli/workflow.yaml
 transist workflows install --path ./plugins/opencode.cli/workflow.yaml
-transist workflows check --workflow opencode_cli_demo@0.1.0 --inputs-file <inputs-file> --output readiness.json
-transist workflows run opencode-cli-demo --workflow opencode_cli_demo@0.1.0 --inputs-file <inputs-file> --readiness-file readiness.json
+transist workflows check --workflow opencode_cli_demo@0.1.1 --inputs-file <inputs-file> --output readiness.json
+transist workflows run opencode-cli-demo --workflow opencode_cli_demo@0.1.1 --inputs-file <inputs-file> --readiness-file readiness.json
 ```

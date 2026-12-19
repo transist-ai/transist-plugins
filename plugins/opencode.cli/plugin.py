@@ -17,7 +17,7 @@ from gate_review import valid_review_request  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 PLUGIN_ID = "opencode.cli"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 ACTIONS = ["exec_task"]
 DEFAULT_TIMEOUT_SECONDS = 600
 TIMEOUT_GRACE_SECONDS = 5
@@ -1345,14 +1345,7 @@ def _handle_request(request):
             request["invoke_id"],
             f"Using repository context: {os.path.basename(repo_cwd) or repo_cwd}",
         )
-        command = [
-            "opencode",
-            "run",
-            "--format",
-            "json",
-            "--dir",
-            repo_cwd,
-        ]
+        command = ["opencode", "run", "--format", "json"]
         if input_payload.get("model"):
             command.extend(["--model", str(input_payload["model"])])
         if input_payload.get("agent"):
