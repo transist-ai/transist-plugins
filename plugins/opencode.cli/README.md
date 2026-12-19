@@ -1,6 +1,6 @@
 # `opencode.cli`
 
-Package version: `0.1.0`.
+Package version: `0.1.1`.
 
 ## Gate decision metadata
 
@@ -148,7 +148,7 @@ OpenCode runs through `opencode run`.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:opencode.cli@0.1.0` load, and `action:opencode.cli@0.1.0/exec_task` invoke.
+- Capability grants: adapter invoke, `plugin:opencode.cli@0.1.1` load, and `action:opencode.cli@0.1.1/exec_task` invoke.
 
 The manifest requires `python3` and `opencode` on `PATH`. Optional demo `model`,
 `reasoning_effort`, `variant`, and `agent` inputs may be omitted:
@@ -387,6 +387,6 @@ python3 ./plugins/opencode.cli/tests/live.py
 ```bash
 transist workflows check --path ./plugins/opencode.cli/workflow.yaml
 transist workflows install --path ./plugins/opencode.cli/workflow.yaml
-transist workflows check --workflow opencode_cli_demo@0.1.0 --inputs-file <inputs-file> --output readiness.json
-transist workflows run opencode-cli-demo --workflow opencode_cli_demo@0.1.0 --inputs-file <inputs-file> --readiness-file readiness.json
+transist workflows check --workflow opencode_cli_demo@0.1.1 --inputs-file <inputs-file> --output readiness.json
+transist workflows run opencode-cli-demo --workflow opencode_cli_demo@0.1.1 --inputs-file <inputs-file> --readiness-file readiness.json
 ```

@@ -79,7 +79,7 @@ class StreamLifecycleTests(unittest.TestCase):
                 [mock.patch.object(self.module, "run_process", side_effect=runner)],
             )
         self.assertEqual((code, stderr), (0, ""))
-        self.assertEqual(frames[0]["plugin"]["version"], "0.1.0")
+        self.assertEqual(frames[0]["plugin"]["version"], "0.1.1")
         result = frames[-1]
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["error"]["code"], "protocol_error")
