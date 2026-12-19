@@ -53,6 +53,7 @@ class TimeoutCleanupTests(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as scratch:
                 root = Path(scratch)
                 pid_file = root / "child.pid"
+                pending_pid = root / "child.pid.pending"
                 reaped = root / "reaped"
                 (root / "plugin.yaml").write_text(
                     "entrypoint:\n  env:\n    TMPDIR: runtime://temp\n"
@@ -67,7 +68,10 @@ class TimeoutCleanupTests(unittest.TestCase):
                     "str(os.path.isdir(os.environ['TMPDIR'])))\n"
                     "    sys.exit(0)\n"
                     "signal.signal(signal.SIGTERM, stop)\n"
-                    f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+                    # The controller treats the PID file's existence as readiness.
+                    f"with open({str(pending_pid)!r}, 'w') as handle:\n"
+                    "    handle.write(str(child.pid))\n"
+                    f"os.replace({str(pending_pid)!r}, {str(pid_file)!r})\n"
                     "print('ready', flush=True)\n"
                     "time.sleep(60)\n"
                 )

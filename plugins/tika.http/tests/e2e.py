@@ -359,7 +359,7 @@ class E2E:
         assert image == "linux arm64", "Pinned Tika must support native Linux arm64"
         self.summary["tika_image_platform"] = image
         self.probe_sandbox()
-        self.passed("matching 0.1.0 binaries and enforced platform sandbox")
+        self.passed("matching 0.2.0 binaries and enforced platform sandbox")
 
     def probe_sandbox(self) -> None:
         """Execute the host's real read-only/namespace boundary; never skip failures."""

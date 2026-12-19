@@ -65,14 +65,19 @@ jobs on the same machine.
 ## Reproduce the v0.2.0 final gate
 
 Use identical exported source bytes on both platforms and independently verified
-platform-specific runtime release artifacts. Install `tests/requirements.txt` in
-an isolated Python 3.11 environment. Provide native Go, Docker, platform sandbox
-support and the pinned [static tools](ci.md). Unset inherited `PYTHONPATH`.
+platform-specific runtime release artifacts. Unset inherited `PYTHONPATH` before
+installing `tests/requirements.txt` in an isolated Python 3.11 environment.
+Provide native Go, a C compiler for `go test -race`, `gh`, Docker, platform
+sandbox support and the pinned [static tools](ci.md).
 Linux namespace-peer fixtures require controller `setns` privileges. Use a
 dedicated native test VM with a root-owned source/fixture tree and a privileged
 test controller; do not grant capabilities to an operator's Python installation
 or weaken the runtime sandbox. This is a fixture prerequisite, not a plugin
 deployment requirement.
+
+On macOS, use a fixture directory outside `/private/tmp`. Place the source
+export where the Docker daemon can read it; the Tika fixture bind-mounts files
+from the export.
 Set `EXPORT` to the reviewed export, `TRANSIST_BIN` and `TRANSIST_ADMIN_BIN` to
 verified absolute executable paths, and `FIXTURE_BASE` to a fresh existing native
 filesystem directory outside the export and runtime installation. Both binaries
