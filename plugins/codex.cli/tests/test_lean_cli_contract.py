@@ -30,6 +30,7 @@ IDS = ("codex.cli", "cursor.cli", "github.copilot.cli", "opencode.cli")
 sys.path.insert(0, str(PACKAGES.parent / "tests"))
 from support import (  # noqa: E402
     app_invoke_request,
+    lean_policy_without_release,
     load_plugin_module,
     contract_validator,
     package_schema_validator,
@@ -220,14 +221,17 @@ class LeanCliContractTests(unittest.TestCase):
         )
 
     def test_selected_payload_versions_and_copied_policy(self) -> None:
-        """Finite packages independently ship identical policy and normalized pins."""
-        reference = (PACKAGES / IDS[0] / "lean_policy.py").read_bytes()
+        """Packages ship the shared policy with their own version and exact pins."""
+        reference = None
         for plugin_id in IDS:
             with self.subTest(plugin=plugin_id):
                 package = PACKAGES / plugin_id
-                self.assertEqual((package / "lean_policy.py").read_bytes(), reference)
                 manifest = yaml.safe_load((package / "plugin.yaml").read_text())
                 self.assertIn("lean_policy.py", manifest["package"]["files"])
+                policy = lean_policy_without_release(package, manifest["version"])
+                if reference is None:
+                    reference = policy
+                self.assertEqual(policy, reference)
                 workflow = yaml.safe_load((package / "workflow.yaml").read_text())
                 self.assertEqual(workflow["plugins"][plugin_id], manifest["version"])
                 controls = workflow["steps"][0]["with"]
