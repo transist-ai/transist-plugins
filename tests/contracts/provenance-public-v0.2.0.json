@@ -1,7 +1,7 @@
 {
   "source_repository": "https://github.com/transist-ai/transist",
   "source_tag": "v0.2.0",
-  "source_commit": "c38db26a72b3451e7069c86752ad2e7028fe7d72",
+  "source_commit": "a7c0d1dcba272868eee38be1b116c2456b76826b",
   "source_directory": "schemas",
   "license": "MPL-2.0",
   "runtime_shell_helpers_sha256": {

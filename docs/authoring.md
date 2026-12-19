@@ -1,9 +1,9 @@
 # Authoring companion plugins
 
 Start with the canonical
-[Plugin Authoring Handbook](https://github.com/transist-ai/transist/blob/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md),
-[plugin guides](https://github.com/transist-ai/transist/tree/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/guides/plugins),
-and [manifest reference](https://github.com/transist-ai/transist/blob/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/reference/plugin-manifest.md).
+[Plugin Authoring Handbook](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md),
+[plugin guides](https://github.com/transist-ai/transist/tree/v0.2.0/docs/public/guides/plugins),
+and [manifest reference](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/plugin-manifest.md).
 Use the runtime sources of truth and tested revision in
 [compatibility](compatibility.md). This page adds companion repository conventions.
 
@@ -161,7 +161,7 @@ irrelevant to workflow package identity. Package-local modules inherit the root
 document namespace, and their detached assets resolve from the declaring module.
 Keep module/helper files regular and contained; do not use parent traversal or
 symlinks. The current
-[workflow schema](https://github.com/transist-ai/transist/blob/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/reference/workflow-schema.md)
+[workflow schema](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/workflow-schema.md)
 defines these bindings and review semantics. The [Step 12 evidence](history/revised-workflow-authoring-step-12.md)
 retains its original development-runtime provenance.
 

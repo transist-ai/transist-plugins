@@ -99,7 +99,7 @@ class PublicReleaseTests(unittest.TestCase):
                 self.assertNotIn("transist-ai/transist.oss", text)
                 self.assertIsNone(re.search(r"\b0\.12(?:\.0)?\b", text))
         compatibility = (ROOT / "docs/compatibility.md").read_text()
-        self.assertIn("c38db26a72b3451e7069c86752ad2e7028fe7d72", compatibility)
+        self.assertIn("a7c0d1dcba272868eee38be1b116c2456b76826b", compatibility)
         self.assertIn("`transist 0.2.0` and `transist-admin 0.2.0`", compatibility)
 
 

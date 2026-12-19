@@ -37,7 +37,7 @@ This checks source and installation; it does not execute a workflow. Follow the
 [shell guide](plugins/shell/README.md) for workflow installation, bound readiness,
 authorization, execution, inspection and cleanup. No provider account is needed.
 Companion shell bytes and signatures are **not interchangeable** with
-[runtime-bundled shell](https://github.com/transist-ai/transist/tree/c38db26a72b3451e7069c86752ad2e7028fe7d72/plugins/shell).
+[runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.2.0/plugins/shell).
 Use a fresh home for changed same-version payloads; preserve older installs and runs.
 The path normalization above is required on macOS, where `/tmp` is a symlink;
 the runtime rejects symlink traversal in runtime-home paths.

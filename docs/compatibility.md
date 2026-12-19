@@ -2,16 +2,16 @@
 
 ## Public runtime baseline
 
-Target **Transist v0.2.0**. The reviewed source is commit
-`c38db26a72b3451e7069c86752ad2e7028fe7d72`.
-Use [verified platform-specific release artifacts](https://github.com/transist-ai/transist/blob/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/reference/release-artifact-verification.md).
+Target the published [Transist v0.2.0 release](https://github.com/transist-ai/transist/releases/tag/v0.2.0),
+commit `a7c0d1dcba272868eee38be1b116c2456b76826b`.
+Use [verified platform-specific release artifacts](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/release-artifact-verification.md).
 The executables must report exactly `transist 0.2.0` and `transist-admin 0.2.0`.
 A version string alone does not verify source identity or artifact integrity.
 Do not substitute a sibling
 development build when a release check fails.
 
-Final acceptance is pending the published release and the native macOS and Linux
-ARM64 gate. See [validation](validation.md) for commands and required evidence.
+Final acceptance is pending the native macOS and Linux ARM64 gate. See
+[validation](validation.md) for commands and required evidence.
 
 ## Upgrade to v0.2.0
 
@@ -31,9 +31,9 @@ ARM64 gate. See [validation](validation.md) for commands and required evidence.
 
 Read the release-pinned runtime documentation:
 
-- [Plugin authoring](https://github.com/transist-ai/transist/blob/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md)
-- [Plugin manifest](https://github.com/transist-ai/transist/blob/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/reference/plugin-manifest.md)
-- [Workflow schema](https://github.com/transist-ai/transist/blob/c38db26a72b3451e7069c86752ad2e7028fe7d72/docs/public/reference/workflow-schema.md)
+- [Plugin authoring](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md)
+- [Plugin manifest](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/plugin-manifest.md)
+- [Workflow schema](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/workflow-schema.md)
 
 All 17 companion packages implement `transist.plugin.v1`.
 Plugins and workflows [evolve independently](authoring.md#plugin-version-policy);
@@ -55,7 +55,7 @@ signature, trust root or live-provider acceptance is supplied. Fixture trust
 checks do not establish publisher signing. Governed adoption requires signatures
 and approving trust for the exact selected bytes.
 
-The [runtime-bundled shell](https://github.com/transist-ai/transist/tree/c38db26a72b3451e7069c86752ad2e7028fe7d72/plugins/shell)
+The [runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.2.0/plugins/shell)
 and [companion shell](../plugins/shell/README.md) have separate payload identities.
 Do not interchange bytes or signatures. Selected-byte changes require a new
 digest and, for governed use, a matching signature. After initial publication,

@@ -5,9 +5,9 @@ helper digests at the same release commit. Offline parity checks use those exact
 digests rather than an optional sibling development checkout; they do not equate
 the complete bundled and companion shell packages or their signatures.
 
-All **seven vendored schemas** match the Transist **v0.2.0 candidate** at commit
-`c38db26a72b3451e7069c86752ad2e7028fe7d72` byte-for-byte.
-[provenance-public-v0.2.0.json](provenance-public-v0.2.0.json) records the target
+All **seven vendored schemas** match the published Transist **v0.2.0** at commit
+`a7c0d1dcba272868eee38be1b116c2456b76826b` byte-for-byte.
+[provenance-public-v0.2.0.json](provenance-public-v0.2.0.json) records the
 release, source commit, paths and SHA-256 hashes. Only the canonical gate review
 schema changed since v0.1.0. Its optional `review_id` stays in local runtime
 records. The runtime drops it before sending the decision to a plugin, so the

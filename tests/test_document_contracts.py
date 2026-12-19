@@ -69,7 +69,7 @@ class DocumentContractTests(unittest.TestCase):
         self.assertEqual(public_record["source_tag"], "v0.2.0")
         self.assertEqual(
             public_record["source_commit"],
-            "c38db26a72b3451e7069c86752ad2e7028fe7d72",
+            "a7c0d1dcba272868eee38be1b116c2456b76826b",
         )
 
     def test_shell_exact_bound_and_output(self) -> None:
