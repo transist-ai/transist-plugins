@@ -68,7 +68,7 @@ def run(root: Path) -> None:
                 "schema": "transist.flow.v1",
                 "id": "freehand_fixture",
                 "version": "0.1.0",
-                "plugins": {"freehand.cli": "0.1.0"},
+                "plugins": {"freehand.cli": "0.1.1"},
                 "network": {"mode": "none"},
                 "workspace": {"path": str(workspace), "access": "read_only"},
                 "documents": {

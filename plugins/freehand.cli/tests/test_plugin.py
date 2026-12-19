@@ -74,7 +74,7 @@ class FreehandTests(unittest.TestCase):
             model="bound-io", context_files=[str(context)], response_file=str(answer)
         )
         self.assertEqual(
-            frames[0]["plugin"], {"id": "freehand.cli", "version": "0.1.0"}
+            frames[0]["plugin"], {"id": "freehand.cli", "version": "0.1.1"}
         )
         self.assertEqual(frames[1]["type"], "app.invoke.progress.v1")
         self.assertEqual(result["status"], "success")
@@ -143,6 +143,21 @@ class FreehandTests(unittest.TestCase):
                 self.assertEqual(result["output"], {})
                 self.assertNotIn("usage", result)
                 self.assertFalse(answer.exists())
+
+    def test_failed_calls_report_only_known_reasons(self) -> None:
+        for model, suffix in (
+            ("missing-model", ": the provider could not find the model or endpoint"),
+            ("rate-limited", ": the provider rate-limited the request"),
+            ("usage-limit", ": usage limit reached"),
+            ("nonzero", ""),
+        ):
+            with self.subTest(model=model):
+                _, result = self.invoke(model=model)
+                self.assertEqual(result["error"]["code"], "tool_execution_error")
+                self.assertEqual(
+                    result["error"]["message"], f"Freehand exited with status 1{suffix}"
+                )
+                self.assertEqual(result["output"], {})
 
     def test_sigterm_while_running(self) -> None:
         with subprocess.Popen(

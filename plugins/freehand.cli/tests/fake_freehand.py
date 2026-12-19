@@ -41,6 +41,26 @@ def main() -> int:
         emit(type="result", status="error", summary=KEY)
         print(KEY, file=sys.stderr)
         return 1
+    if model == "missing-model":
+        emit(
+            type="result",
+            status="error",
+            summary=f"api.openai.com does not know the model (HTTP 404): {KEY}",
+        )
+        return 1
+    if model == "rate-limited":
+        emit(
+            type="result",
+            status="error",
+            summary=(
+                "api.openai.com is limiting requests (HTTP 429), "
+                f"still after retrying for 2s: {KEY}"
+            ),
+        )
+        return 1
+    if model == "usage-limit":
+        emit(type="result", status="stopped_usage_limit", summary=KEY)
+        return 1
     if model == "bound-io":
         assert Path.cwd().name == "workspace"
         assert task.startswith("Check this café task.")
