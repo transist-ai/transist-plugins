@@ -428,7 +428,7 @@ def persist_record(api: dict, request: dict, result: dict, response: str) -> dic
     metadata = {
         "schema": "transist.cli.invocation.v1",
         "plugin_id": api["PLUGIN_ID"],
-        "plugin_version": api["PLUGIN_VERSION"],
+        "plugin_version": "0.1.1",
         "root_run_id": api["root_run_id"](request),
         "run_id": request.get("run_id"),
         "step_id": (request.get("step") or {}).get("id"),
