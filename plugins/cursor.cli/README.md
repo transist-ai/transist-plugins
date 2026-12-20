@@ -146,7 +146,7 @@ exact `plugins` dependency, the `uses` selector, and `with.model`.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:cursor.cli@0.1.0` load, and the selected `exec_task` or `exec_task_cli` action invoke.
+- Capability grants: adapter invoke, `plugin:cursor.cli@0.1.1` load, and the selected `exec_task` or `exec_task_cli` action invoke.
 
 The manifest requires `python3` on `PATH`. The provider executable is resolved
 from `CURSOR_AGENT_PATH`, `agent`, or `cursor-agent`, so it is checked by the
@@ -409,7 +409,7 @@ in fresh homes and expects the old generic lingering-boundary timeout/exit 124.
 Use repeatable `--case leader --case orphan` to investigate just those generic
 APP cases; a partial matrix does not establish Cursor acceptance.
 
-The runner installs the exact unmodified selected `cursor.cli@0.1.0` payload,
+The runner installs the exact unmodified selected `cursor.cli@0.1.1` payload,
 including `process_lifecycle.py`, and compares installed bytes with source. It
 uses CLI workflow installation/readiness/run and bounded `runs show` polling,
 not direct plugin calls. Ten cases cover clean success, leftover child, inherited
@@ -460,7 +460,7 @@ are not evaluated during import on Python 3.9. The focused driver test imports
 both selected Python files through `/usr/bin/python3 -I -B`, without invoking
 Cursor or reading account state. This repairs the initial preflight import
 failure without changing process protection, cleanup budgets, signals, APP
-framing or authentication. The source declares `cursor.cli@0.1.0`; each
+framing or authentication. The source declares `cursor.cli@0.1.1`; each
 fixture installs those exact package bytes, never patches an installed payload.
 Both historical installed matrices passed; see the
 [archived compatibility evidence](../../docs/history/compatibility.md).
@@ -499,6 +499,6 @@ python3 ./plugins/cursor.cli/tests/live.py
 ```bash
 transist workflows check --path ./plugins/cursor.cli/workflow.yaml
 transist workflows install --path ./plugins/cursor.cli/workflow.yaml
-transist workflows check --workflow cursor_cli_demo@0.1.0 --inputs-file <inputs-file> --output readiness.json
-transist workflows run cursor-cli-demo --workflow cursor_cli_demo@0.1.0 --inputs-file <inputs-file> --readiness-file readiness.json
+transist workflows check --workflow cursor_cli_demo@0.1.1 --inputs-file <inputs-file> --output readiness.json
+transist workflows run cursor-cli-demo --workflow cursor_cli_demo@0.1.1 --inputs-file <inputs-file> --readiness-file readiness.json
 ```
