@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "prompt_transport": {"enum": ["argv", "stdin"], "default": "argv"},
     "output_mode": { "enum": ["legacy", "compact"], "default": "legacy" },
     "history_mode": { "enum": ["legacy", "invocation"], "default": "legacy" },
     "max_context_file_bytes": { "type": "integer", "minimum": 1 },
