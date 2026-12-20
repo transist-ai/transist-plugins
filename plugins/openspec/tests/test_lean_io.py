@@ -47,6 +47,49 @@ class LeanIOTests(unittest.TestCase):
         self.change.mkdir(parents=True)
         (self.change / "proposal.md").write_text("approved é", encoding="utf-8")
 
+    def test_backend_prompt_transport(self) -> None:
+        prompt = "café\n" * 25000
+        environment = dict.fromkeys(
+            ("COPILOT_HOME", "COPILOT_SESSION_STATE_DIR", "XDG_CACHE_HOME", "TMPDIR"),
+            str(self.root),
+        )
+        for backend in ("cursor", "codex", "gh-copilot"):
+            for transport in ("stdin", "argv"):
+                with (
+                    self.subTest(backend=backend, transport=transport),
+                    mock.patch.dict(os.environ, environment),
+                    mock.patch.object(
+                        PLUGIN,
+                        "run_command",
+                        return_value=subprocess.CompletedProcess([], 0, "response", ""),
+                    ) as run,
+                    mock.patch.object(PLUGIN, "extract_backend_usage"),
+                ):
+                    payload = {"backend": backend}
+                    if transport == "stdin":
+                        payload["prompt_transport"] = transport
+                    PLUGIN.generate_backend_response(
+                        {
+                            "invoke_id": "test",
+                            "paths": {"artifacts_dir": str(self.root)},
+                        },
+                        payload,
+                        str(self.root),
+                        prompt,
+                    )
+                    argv = run.call_args.args[0]
+                    self.assertEqual(prompt in argv, transport == "argv")
+                    self.assertEqual(
+                        run.call_args.kwargs["stdin_text"],
+                        prompt if transport == "stdin" else None,
+                    )
+                    if backend == "codex":
+                        self.assertEqual(
+                            argv[2], "-" if transport == "stdin" else prompt
+                        )
+                    if backend == "gh-copilot":
+                        self.assertEqual("-p" in argv, transport == "argv")
+
     def request(self, action: str, **extra: object) -> dict:
         """Build a disposable action request with no operational runtime home."""
         req = support.app_invoke_request(
@@ -113,8 +156,9 @@ class LeanIOTests(unittest.TestCase):
                 ("max_prompt_bytes", 1.5),
                 ("max_context_file_bytes", 0),
             ):
-                with self.subTest(action=action, key=key, bad=bad), self.assertRaises(
-                    ValidationError
+                with (
+                    self.subTest(action=action, key=key, bad=bad),
+                    self.assertRaises(ValidationError),
                 ):
                     validator(action, "input").validate({**valid, key: bad})
                 result = PLUGIN.handle_request(self.request(action, **{key: bad}))
@@ -142,9 +186,10 @@ class LeanIOTests(unittest.TestCase):
                 req = self.request(
                     action, context_files=["", "  ", str(missing)], **controls
                 )
-                with self.subTest(action=action, controls=controls), mock.patch.object(
-                    PLUGIN, "run_process"
-                ) as child:
+                with (
+                    self.subTest(action=action, controls=controls),
+                    mock.patch.object(PLUGIN, "run_process") as child,
+                ):
                     result = PLUGIN.handle_request(req)
                     child.assert_not_called()
                 self.assertEqual(result["status"], "failed")
@@ -169,9 +214,10 @@ class LeanIOTests(unittest.TestCase):
                     feedback_context_mode=mode,
                     **controls,
                 )
-                with self.subTest(mode=mode, controls=controls), mock.patch.object(
-                    PLUGIN, "run_process"
-                ) as child:
+                with (
+                    self.subTest(mode=mode, controls=controls),
+                    mock.patch.object(PLUGIN, "run_process") as child,
+                ):
                     result = PLUGIN.handle_request(req)
                     child.assert_not_called()
                 self.assertEqual(
@@ -195,9 +241,10 @@ class LeanIOTests(unittest.TestCase):
         req = self.request(
             "verify", context_files=[str(target)], max_prompt_bytes=98304
         )
-        with mock.patch.object(
-            io_module.os, "open", side_effect=denied
-        ), mock.patch.object(PLUGIN, "run_process") as child:
+        with (
+            mock.patch.object(io_module.os, "open", side_effect=denied),
+            mock.patch.object(PLUGIN, "run_process") as child,
+        ):
             result = PLUGIN.handle_request(req)
             child.assert_not_called()
         self.assertEqual(result["error"]["message"], "context_files[0]: unavailable")
@@ -212,10 +259,13 @@ class LeanIOTests(unittest.TestCase):
             {"approved_plan_dir": str(self.change)},
         ):
             req = self.request("verify", max_prompt_bytes=98304, **extra)
-            with mock.patch.object(PLUGIN, "run_process") as child, mock.patch.object(
-                PLUGIN,
-                "copy_tree",
-                side_effect=PermissionError(f"private copy failed at {self.root}"),
+            with (
+                mock.patch.object(PLUGIN, "run_process") as child,
+                mock.patch.object(
+                    PLUGIN,
+                    "copy_tree",
+                    side_effect=PermissionError(f"private copy failed at {self.root}"),
+                ),
             ):
                 result = PLUGIN.handle_request(req)
                 child.assert_not_called()
@@ -316,14 +366,17 @@ class LeanIOTests(unittest.TestCase):
         }
         req = self.request("verify", output_mode="compact", backend="cursor")
         stderr = "\x01" * (256 * 1024)
-        with mock.patch.object(
-            PLUGIN,
-            "run_process",
-            side_effect=[
-                support.completed_process([], 0, "validated", ""),
-                support.completed_process([], 0, json.dumps(payload), stderr),
-            ],
-        ), mock.patch.object(PLUGIN, "emit"):
+        with (
+            mock.patch.object(
+                PLUGIN,
+                "run_process",
+                side_effect=[
+                    support.completed_process([], 0, "validated", ""),
+                    support.completed_process([], 0, json.dumps(payload), stderr),
+                ],
+            ),
+            mock.patch.object(PLUGIN, "emit"),
+        ):
             result = PLUGIN.handle_request(req)
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["output"]["report_text"], payload["report_markdown"])
@@ -407,9 +460,10 @@ class LeanIOTests(unittest.TestCase):
             )
         )
         for action, controls in cases:
-            with self.subTest(
-                action=action, controls=list(controls)
-            ), mock.patch.object(PLUGIN, "run_process") as child:
+            with (
+                self.subTest(action=action, controls=list(controls)),
+                mock.patch.object(PLUGIN, "run_process") as child,
+            ):
                 result = PLUGIN.handle_request(self.request(action, **controls))
                 child.assert_not_called()
                 self.assertEqual(result["status"], "failed")
@@ -530,7 +584,7 @@ class LeanIOTests(unittest.TestCase):
                         PLUGIN, req
                     )
                     handshake, result = support.assert_app_frames(frames, "openspec")
-                    self.assertEqual(handshake["plugin"]["version"], "0.1.0")
+                    self.assertEqual(handshake["plugin"]["version"], "0.1.1")
                     self.assertEqual(exit_code, 0)
                     self.assertEqual(stderr, "")
                 self.assert_result(result, action)
@@ -576,14 +630,17 @@ class LeanIOTests(unittest.TestCase):
             ],
         }
         req = self.request("generate_plan", output_mode="compact", backend="cursor")
-        with mock.patch.object(
-            PLUGIN,
-            "run_process",
-            side_effect=[
-                support.completed_process([], 0, json.dumps(payload), ""),
-                support.completed_process([], 0, "validated", ""),
-            ],
-        ), mock.patch.object(PLUGIN, "emit"):
+        with (
+            mock.patch.object(
+                PLUGIN,
+                "run_process",
+                side_effect=[
+                    support.completed_process([], 0, json.dumps(payload), ""),
+                    support.completed_process([], 0, "validated", ""),
+                ],
+            ),
+            mock.patch.object(PLUGIN, "emit"),
+        ):
             result = PLUGIN.handle_request(req)
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["error"]["code"], "validation_error")
@@ -601,12 +658,15 @@ class LeanIOTests(unittest.TestCase):
             ),
         ):
             req = self.request("generate_plan", output_mode="compact", backend="cursor")
-            with mock.patch.object(
-                PLUGIN,
-                "run_process",
-                side_effect=failure if isinstance(failure, Exception) else None,
-                return_value=failure,
-            ), mock.patch.object(PLUGIN, "emit"):
+            with (
+                mock.patch.object(
+                    PLUGIN,
+                    "run_process",
+                    side_effect=failure if isinstance(failure, Exception) else None,
+                    return_value=failure,
+                ),
+                mock.patch.object(PLUGIN, "emit"),
+            ):
                 result = PLUGIN.handle_request(req)
             self.assertEqual(result["status"], "failed")
             self.assert_result(result, "generate_plan")

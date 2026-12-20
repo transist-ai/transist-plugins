@@ -1,6 +1,10 @@
 # `openspec`
 
-Package version: `0.1.0`.
+Package version: `0.1.1`.
+
+Both actions accept `prompt_transport: stdin` with current Cursor, Codex, and
+GitHub Copilot CLI versions that support piped prompts in headless mode.
+Omit `prompt_transport` to retain command-line argument delivery.
 
 ## Gate decision metadata
 

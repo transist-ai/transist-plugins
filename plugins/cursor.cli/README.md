@@ -1,6 +1,10 @@
 # `cursor.cli`
 
-Package version: `0.1.0`.
+Package version: `0.1.1`.
+
+Both task actions accept `prompt_transport: stdin` to send the composed prompt
+through a pipe. Use a Cursor Agent CLI with headless stdin support. Omit
+`prompt_transport` to retain positional argument delivery.
 
 ## Gate decision metadata
 

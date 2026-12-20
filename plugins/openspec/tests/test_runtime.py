@@ -133,7 +133,7 @@ class RuntimeContractTests(unittest.TestCase):
     def test_usage_and_optional_fields(self) -> None:
         """Keep usage strict and extra provider counters in usage.json."""
         validator = support.contract_validator("app/invoke.result.v1.schema.json")
-        self.assertEqual(PLUGIN.PLUGIN_VERSION, "0.1.0")
+        self.assertEqual(PLUGIN.PLUGIN_VERSION, "0.1.1")
         usage = {
             "model": "fake",
             "input_tokens": 3,

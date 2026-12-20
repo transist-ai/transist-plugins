@@ -232,7 +232,7 @@ class Driver:
         return result
 
     def initialize(self) -> None:
-        """Install exact unmodified 0.1.0 bytes and permit only fixture env delivery."""
+        """Install exact candidate bytes and permit only fixture env delivery."""
         self.cli("home", "init", "--mode", "standalone")
         config = self.home / "config.yaml"
         text = config.read_text()
@@ -252,7 +252,7 @@ class Driver:
         self.cli("plugins", "install", "--path", str(PACKAGE / "plugin.yaml"))
         self.cli("plugins", "list")
         inspection = self.cli("plugins", "inspect", "cursor.cli").stdout
-        require("0.1.0" in inspection, "installed version differs")
+        require("0.1.1" in inspection, "installed version differs")
         manifests = list((self.home / "plugins").rglob("plugin.yaml"))
         require(len(manifests) == 1, "unexpected installed package count")
         installed = manifests[0].parent
@@ -306,7 +306,7 @@ class Driver:
             "schema": "transist.flow.v1",
             "id": name,
             "version": "0.1.0",
-            "plugins": {plugin: "0.1.0"},
+            "plugins": {plugin: "0.1.0" if generic else "0.1.1"},
             "workspace": {"path": str(self.workspace), "access": "full"},
             "network": {"mode": "none"},
             "inputs": {"prompt": {"type": "string", "required": True}},
@@ -606,7 +606,7 @@ def main() -> int:
                         version = driver.cli("--version").stdout.strip()
                         require(
                             version == "transist 0.2.0",
-                            "runtime version differs from 0.1.0",
+                            "runtime version differs from 0.2.0",
                         )
                         driver.initialize()
                         generic = mode in {"leader", "orphan"}

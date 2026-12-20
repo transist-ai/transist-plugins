@@ -20,7 +20,7 @@ from gate_review import valid_review_request  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 PLUGIN_ID = "cursor.cli"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 ACTIONS = ["exec_task", "exec_task_cli"]
 DEFAULT_TIMEOUT_SECONDS = 600
 TIMEOUT_GRACE_SECONDS = 5

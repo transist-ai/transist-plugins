@@ -32,7 +32,7 @@ from lean_io import (  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 PLUGIN_ID = "openspec"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 ACTIONS = ["generate_plan", "verify"]
 DEFAULT_TIMEOUT_SECONDS = 600
 TIMEOUT_GRACE_SECONDS = 5
@@ -1703,6 +1703,9 @@ def generate_backend_response(
     )
     timeout_seconds = command_timeout_seconds(input_payload)
     repo_context_dirs = [path for path in (repo_context_dirs or []) if path]
+    stdin_text = (
+        prompt_text if input_payload.get("prompt_transport") == "stdin" else None
+    )
     session_snapshot = {}
     started_at_epoch = time.time()
     if backend == BACKEND_GH_COPILOT:
@@ -1713,8 +1716,7 @@ def generate_backend_response(
             "gh",
             "copilot",
             "--",
-            "-p",
-            prompt_text,
+            *([] if stdin_text is not None else ["-p", prompt_text]),
             "--no-ask-user",
             "--silent",
             "--no-color",
@@ -1740,6 +1742,7 @@ def generate_backend_response(
             command,
             working_dir,
             timeout_seconds,
+            stdin_text=stdin_text,
             request=request,
             env_overrides={
                 "COPILOT_HOME": child_copilot_dir,
@@ -1783,7 +1786,7 @@ def generate_backend_response(
         command = [
             "codex",
             "exec",
-            prompt_text,
+            "-" if stdin_text is not None else prompt_text,
             "--cd",
             working_dir,
             "--output-last-message",
@@ -1799,7 +1802,13 @@ def generate_backend_response(
             command.extend(
                 ["-c", f'model_reasoning_effort={input_payload["reasoning_effort"]}']
             )
-        completed = run_command(command, working_dir, timeout_seconds, request=request)
+        completed = run_command(
+            command,
+            working_dir,
+            timeout_seconds,
+            stdin_text=stdin_text,
+            request=request,
+        )
         if os.path.exists(message_path):
             response_text = read_text(message_path)
         else:
@@ -1838,8 +1847,15 @@ def generate_backend_response(
         ]
         if input_payload.get("model"):
             command.extend(["--model", str(input_payload["model"])])
-        command.append(prompt_text)
-        completed = run_command(command, working_dir, timeout_seconds, request=request)
+        if stdin_text is None:
+            command.append(prompt_text)
+        completed = run_command(
+            command,
+            working_dir,
+            timeout_seconds,
+            stdin_text=stdin_text,
+            request=request,
+        )
         return backend, completed, completed.stdout.strip(), None
     raise ValueError(f"unsupported backend '{backend}'")
 

@@ -103,7 +103,7 @@ def main():
         {"prompt": "Use Cursor non-interactively.", "secret_refs": ["CURSOR_API_KEY"]},
     )
     validate_json_schema(input_schema, {"prompt": "Use the existing CLI login."})
-    if "exec_task_cli" not in manifest_text or module.PLUGIN_VERSION != "0.1.0":
+    if "exec_task_cli" not in manifest_text or module.PLUGIN_VERSION != "0.1.1":
         raise AssertionError("expected versioned CLI-login action")
 
     artifacts_dir = tempfile.mkdtemp(prefix="cursor-skills-artifacts-")
