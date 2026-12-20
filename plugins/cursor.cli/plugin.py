@@ -1211,6 +1211,7 @@ def run_command(
 
         primary_error = None
         returncode = None
+        stdin = None
         try:
             offset = 0
             stdin = process.stdin if stdin_prompt is not None else None
@@ -1274,9 +1275,9 @@ def run_command(
                     primary_error = primary_error or err
 
             stdin_ok = True
-            if process.stdin is not None:
+            if stdin is not None:
                 try:
-                    process.stdin.close()
+                    stdin.close()
                 except OSError:
                     stdin_ok = False
             cleanup_ok = lifecycle.cleanup(finalization_tick) and stdin_ok
