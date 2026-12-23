@@ -1,8 +1,8 @@
-# Public release validation
+# Source catalog validation
 
 ## Status: pending final validation
 
-The target is Transist v0.2.0. Final acceptance requires the published release
+The target is Transist v0.2.0. Full acceptance requires the published runtime
 and a complete gate on native macOS ARM64 and Linux ARM64. See
 [compatibility](compatibility.md) for the reviewed source and upgrade rules.
 
@@ -126,7 +126,7 @@ artifact and binary hashes, OS/tool versions, commands, exit codes, coverage,
 skips, limitations and independent scanner findings. Require zero unresolved
 secret findings and unchanged tested source bytes. After any source or docs
 change, regenerate the export and repeat the complete gate on both platforms.
-Validate the final committed snapshot again before public release.
+Validate the final committed snapshot again before recording full acceptance.
 
 Fixture signing/trust checks are separate from publisher signing. Publication is
 unsigned source-only; no signed payloads, operational trust or live-provider

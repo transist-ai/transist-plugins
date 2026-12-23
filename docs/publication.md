@@ -1,130 +1,44 @@
-# Public snapshot publication
+# Source catalog maintenance
 
-Export only approved current files into a new directory. Do not publish this
-working repository's history as a substitute for a reviewed clean snapshot.
-The public inventory is under `plugins/<id>/`; ignored/private root
-material, credentials, generated artifacts, and local binaries are excluded.
+This repository publishes reviewed, unsigned plugin source on `main`. It does
+not publish repository-wide GitHub Releases or create new catalog version tags.
+Existing tags are historical references. Use a commit SHA to select exact source.
+No publisher-signed bundles or trust roots are supplied.
 
-The catalog is published as unsigned source. No publisher-signed bundles or
-trust roots are supplied. The current gate targets Transist v0.2.0; see
-[validation](validation.md) for status and evidence requirements. Required checks
-use deterministic fixtures without live credentials.
+Plugins and demos follow the independent
+[version policy](authoring.md#plugin-version-policy). Leave unchanged plugins at
+their existing versions. Never replace selected package bytes under a published
+version. Preserve prior bundles and homes for recovery.
 
-## Small-step plan
+## Review and validation
 
-| Step | Deliverable | Acceptance criteria |
-| --- | --- | --- |
-| 1. Review sources | Approved inventory, licenses/NOTICE, package versions, docs and CI | 17 packages; no private/local assets or broken public links; contributor rights reviewed |
-| 2. Validate current bytes | Complete final-snapshot evidence on native macOS and Linux | All required commands pass on both platforms with zero required-suite skips; live providers excluded |
-| 3. Export and inspect | New approved-file directory without source Git history | Export succeeds; gate rerun in destination; independent secrets scan and manual rights review completed |
-| 4. Initialize and publish | Fresh repository metadata and reviewed first commit | Correct author identity and DCO; approved policies; maintainer-approved remote publication |
+1. Review the inventory, package versions, README, compatibility, support and
+   security documents. Confirm advertised contact and reporting channels work.
+2. Review Apache-2.0 LICENSE/NOTICE, contributor rights and third-party
+   provenance. Vendored `tests/contracts/` schemas retain MPL-2.0 and their
+   [provenance](../tests/contracts/README.md). Preserve upstream legal credits.
+   DCO and automated checks do not prove rights or ownership.
+3. Run focused checks for the change. See [validation](validation.md) for the
+   complete native macOS and Linux acceptance gate and its current status.
+4. For full acceptance, list and export the approved inventory to a new absent
+   directory outside the source:
 
-Each step is reviewable before the next. Roll back before publication by discarding
-the disposable export and regenerating it after fixes. If already published,
-coordinate credential revocation or withdrawal with maintainers rather than
-assuming a later deletion removes historical exposure.
+   ```sh
+   python3 -B scripts/check_public_snapshot.py --list
+   python3 -B scripts/export_public_snapshot.py --destination "$EXPORT" --init-git
+   ```
 
-## Checklist
+5. Review the export inventory, contents, modes and digest. Verify parity and
+   run the complete documented gate against the exact export on both platforms.
+   Include all 17 offline packages, every installed runner and the additional
+   deterministic service suites. Run an independent Gitleaks scan of the
+   export. Keep evidence outside it.
+6. Record source and dependency commit SHAs, runtime artifact and binary hashes,
+   commands, platform results, skips and limitations. A failed or skipped required
+   check blocks full acceptance. Re-export and repeat after any source change.
 
-- [ ] Confirm public inventory and explicit relative-file inclusion list:
-
-  ```sh
-  python3 -B -m unittest discover -s tests -p 'test_*.py'
-  python3 -B scripts/check_public_snapshot.py --list
-  python3 -B scripts/check_plugins.py
-  ```
-
-- [ ] Pass the complete [release gate](validation.md) with verified public
-  v0.2.0 runtime/admin artifacts on both platforms. Record exact source, artifact,
-  binary and inventory/mode identities, commands, exit codes and tool versions.
-  Include all 17 offline packages, every registered installed runner and additional
-  deterministic service suites. Required failures/skips block publication.
-  Re-export after any documentation change and repeat against the final bytes.
-- [ ] Review Apache-2.0 LICENSE/NOTICE and third-party provenance. DCO sign-off
-  certifies the contributor's right to submit; automated checks do not prove it.
-  Vendored `tests/contracts/` schemas remain MPL-2.0 with their local license and
-  [provenance](../tests/contracts/README.md). Preserve the upstream copyright
-  credit in `NOTICE` and `tests/contracts/README.md`: the publication gate allows
-  only that exact legal-credit text in those two files for its personal-name
-  check. This does not exempt general private identifiers, emails, paths, or keys.
-- [ ] Verify README, authoring/compatibility docs, support/security policies,
-  issue/PR forms, and CI match actual delivery. Confirm existing contact channels
-  and private vulnerability reporting availability before making promises.
-  Email delivery is unverified here; private GitHub vulnerability reporting may
-  be advertised as usable only when that option is available on the repository.
-- [ ] Export to a new, absent destination:
-
-  ```sh
-   python3 -B scripts/export_public_snapshot.py --destination /tmp/transist-public-snapshot --init-git
-   # Fresh Git is needed to rerun the inventory gate; no commit is created.
-  ```
-
-- [ ] In the exported directory rerun the source gate and offline checks. Inspect
-  the exact file inventory; never copy `.git/`, private keys, caches, ignored local
-  material, or a compiled Ollama binary from the original workspace.
-- [ ] Run an **independent secrets scanner** over the export with a reviewed
-  configuration and inspect findings. If retaining or importing any history,
-  separately scan all intended history and review its rights/provenance.
-
-  [Static CI](ci.md) installs the checksum-verified prebuilt
-  [Gitleaks v8.30.0 release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.0)
-  and scans current Git-listed source bytes. For publication, separately scan
-  the actual approved export using that version on `PATH`:
-
-  ```sh
-   gitleaks dir --redact --no-banner /tmp/transist-public-snapshot
-  ```
-
-  CI neither creates nor certifies a publication export, scans Git history, nor
-  runs the behavioral checks in this checklist. Export acceptance and rights
-  review remain explicit local publication work. Gitleaks does not need a Go
-  compilation toolchain or a licensed organization-only action.
-- [ ] Verify fresh author/committer identity and `Signed-off-by:` on each commit;
-  initialize new history only after review. Commit/push/publication require the
-  maintainer's explicit approval.
-- [ ] For initial publication only: preserve private development history in the approved private archive;
-  publish one reviewed root commit in the fresh repository. Repeat the complete
-  both-platform gate on that committed snapshot before public visibility, the
-  annotated `v0.1.0` tag and source-only release. Confirm static CI on the exact
-  commit; static success alone does not authorize publication.
-
-## Subsequent repository releases
-
-After the initial publication, plugins and demos follow the independent
-[version policy](authoring.md#plugin-version-policy). A repository release is a
-validated catalog snapshot, not a requirement that all included packages share
-its version or the runtime version. Leave unchanged plugins at their old versions.
-
-Create a new source-only GitHub Release when an adoption-worthy fix, feature,
-new plugin or runtime-compatibility baseline passes the documented release gate
-on the exact candidate commit. Routine documentation-only changes usually do not
-need a release. Keep published tags and payloads immutable; corrections ship in
-a new release, never by moving the old tag.
-
-Release notes must list changed plugin/workflow versions, supported runtime
-identity, validation results and limitations, breaking changes and migration
-steps. GitHub's automatic source archives suffice; custom binaries, signed
-bundles and a release automation pipeline are not required. Source-only releases
-remain unsigned unless a separately reviewed signing process is introduced.
-The initial clean-history export steps above are not an instruction to discard
-public history for every subsequent release. Preserve prior snapshots and homes
-for rollback; later source validation does not retroactively accept new payloads.
-
-## Design decisions and rationale
-
-- An allowlisted current-file export makes the publication boundary reviewable
-  and avoids inheriting private development history.
-- The source gate catches known forbidden bytes, payload/inventory problems, and
-  relative-link defects. It is **not** an independent secrets scanner and cannot
-  certify all secrets, history sanitization, or copyright ownership.
-- Root export regressions check path containment, source-change races, indexed
-  executable modes, and fresh Git initialization. Passing these checks supports
-  export integrity, not ownership or history acceptance.
-- Publication, offline protocol tests, installed adapter tests, and live-provider
-  acceptance are separate evidence surfaces. Keep pending gates visible.
-- Explicit local installed checks use canonical runtime source identity and exact
-  binary versions; static CI does not install or build a runtime.
-- Immutable selected payloads preserve digest/signature meaning. Root/package
-  documentation outside `package.files` can improve without rewriting releases.
-  Companion shell bytes/signatures are not interchangeable with runtime-bundled
-  shell, even when ids or version strings match.
+Do not include Git history, private keys, credentials, caches, ignored local
+material or compiled local binaries. Snapshot checks do not prove rights or
+absence of all secrets. Scan any intended history separately. Static CI does not
+replace export review, behavioral validation or native acceptance. Historical
+evidence does not validate later source bytes. Live provider checks are excluded.

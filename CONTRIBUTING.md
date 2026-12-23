@@ -177,8 +177,8 @@ accepts a separate `--baseline-transist`, and selects candidate lifecycle eviden
 only with `--candidate-lifecycle`. See its [package guide](plugins/cursor.cli/README.md)
 for the isolated fixtures, partial-case option and system-Python import regression.
 Read [compatibility](docs/compatibility.md) and [validation](docs/validation.md)
-for the pinned public commit and full reproduction gate. Final acceptance on
-both native macOS and native Linux has **passed for the local release candidate**. The
+for the pinned public commit and full reproduction gate. Current final acceptance
+on native macOS and Linux remains pending. The
 [Step 12 record](docs/history/revised-workflow-authoring-step-12.md) is historical
 development evidence. Matching version strings do not prove matching source bytes.
 
@@ -210,9 +210,8 @@ do not force-push `main` or assume a later sign-off repairs the failure.
 During the staged rollout, existing live GitHub protections remain in force until
 an authorized administrator completes the cutover. See the [ruleset rollout](.github/rulesets/README.md).
 
-For publishing to a fresh public repository, follow the small-step
-[publication checklist](docs/publication.md). Current-file checks neither
-sanitize existing Git history nor certify rights to third-party material.
-Publication is an unsigned, source-only release; no publisher-signed bundles or
-trust root are supplied. Runtime-bundled and companion shell bytes/signatures
+Follow [catalog maintenance](docs/publication.md) for source review and full
+acceptance. Current-file checks neither sanitize existing Git history nor certify
+rights to third-party material. The catalog is unsigned source; no publisher-signed
+bundles or trust root are supplied. Runtime-bundled and companion shell bytes/signatures
 are separate identities; do not interchange them.

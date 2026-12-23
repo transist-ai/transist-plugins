@@ -11,6 +11,8 @@ This is an **unsigned, source-only publication**, with no publisher-signed bundl
 or trust root. Original companion source is [Apache-2.0](LICENSE); vendored and
 derived runtime schemas retain [MPL-2.0](tests/contracts/LICENSE). See
 [NOTICE](NOTICE) and [contract provenance](tests/contracts/README.md).
+The catalog has no repository-wide GitHub Releases. Use a commit SHA to select
+an exact source snapshot; see [catalog maintenance](docs/publication.md).
 
 ## Prerequisites and shell quickstart
 
