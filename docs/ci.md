@@ -1,6 +1,6 @@
 # Static CI contract
 
-Public release validation targets Transist v0.2.0. See the
+Full catalog acceptance targets Transist v0.2.0. See the
 [native macOS and Linux gate](validation.md) for its status. Static CI does not
 establish that gate or produce publisher-signed payloads.
 
