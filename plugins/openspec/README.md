@@ -1,6 +1,10 @@
 # `openspec`
 
-Package version: `0.1.0`.
+Package version: `0.1.1`.
+
+Both actions accept `prompt_transport: stdin` with current Cursor, Codex, and
+GitHub Copilot CLI versions that support piped prompts in headless mode.
+Omit `prompt_transport` to retain command-line argument delivery.
 
 ## Gate decision metadata
 
@@ -53,7 +57,7 @@ all file writes for OpenSpec change artifacts and validation reports.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:openspec@0.1.0` load, and selected `action:openspec@0.1.0/{generate_plan|verify}` invoke.
+- Capability grants: adapter invoke, `plugin:openspec@0.1.1` load, and selected `action:openspec@0.1.1/{generate_plan|verify}` invoke.
 - Secrets: none declared by the plugin.
 - Filesystem: declare managed document bindings for workflow-owned plans,
   metadata, bundles and reports; grant only the exact repository paths used for

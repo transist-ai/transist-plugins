@@ -1,8 +1,8 @@
 schema: transist.flow.v1
 id: openspec_demo
-version: 0.1.0
+version: 0.1.1
 plugins:
-  openspec: 0.1.0
+  openspec: 0.1.1
 network:
   mode: allowlist
   allow_hosts:

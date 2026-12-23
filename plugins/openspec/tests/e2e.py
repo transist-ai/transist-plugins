@@ -146,7 +146,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             manifest["package"]["files"].append(wrapper.name)
             (package / "plugin.yaml").write_text(yaml.safe_dump(manifest))
             cli("plugins", "install", "--path", str(package / "plugin.yaml"))
-            self.assertIn("0.1.0", cli("plugins", "inspect", "openspec"))
+            self.assertIn("0.1.1", cli("plugins", "inspect", "openspec"))
             cli(
                 "workflows",
                 "install",
@@ -165,13 +165,13 @@ class InstalledWorkflowTests(unittest.TestCase):
                 "verify_prompt=VERIFY_FIXTURE",
             ]
             ready = json.loads(
-                cli("workflows", "check", "openspec_demo@0.1.0", *inputs, "--live")
+                cli("workflows", "check", "openspec_demo@0.1.1", *inputs, "--live")
             )
             self.assertEqual(ready["status"], "ready", ready)
             cli(
                 "workflows",
                 "run",
-                "openspec_demo@0.1.0",
+                "openspec_demo@0.1.1",
                 "--run-ref",
                 "openspec-offline",
                 *inputs,
@@ -195,7 +195,7 @@ class InstalledWorkflowTests(unittest.TestCase):
                 "schema": "transist.flow.v1",
                 "id": "openspec_canonical_regression",
                 "version": "0.1.0",
-                "plugins": {"openspec": "0.1.0"},
+                "plugins": {"openspec": "0.1.1"},
                 "workspace": {"path": str(workspace), "access": "full"},
                 "network": {"mode": "none"},
                 "steps": [

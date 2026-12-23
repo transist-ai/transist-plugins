@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
 import fnmatch
 import json
 import os
@@ -20,7 +22,7 @@ from gate_review import valid_review_request  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 PLUGIN_ID = "cursor.cli"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 ACTIONS = ["exec_task", "exec_task_cli"]
 DEFAULT_TIMEOUT_SECONDS = 600
 TIMEOUT_GRACE_SECONDS = 5
@@ -975,7 +977,8 @@ def build_command(request, input_payload, prompt):
         command.extend(["--sandbox", str(input_payload["sandbox"])])
     for extra_arg in input_payload.get("extra_args") or []:
         command.append(str(extra_arg))
-    command.append(prompt)
+    if input_payload.get("prompt_transport") != "stdin":
+        command.append(prompt)
     return command, repo_cwd
 
 
@@ -1062,7 +1065,15 @@ def classify_error_from_result(result, last_error=None, stderr_text="", stdout_t
     return "tool_execution_error", "Cursor execution failed"
 
 
-def run_command(request, command, input_payload, env_overrides=None, env_unset=()):
+def run_command(
+    request,
+    command,
+    input_payload,
+    env_overrides=None,
+    env_unset=(),
+    *,
+    stdin_prompt: bytes | None = None,
+):
     try:
         timeout_seconds = command_timeout_seconds(input_payload)
         env = os.environ.copy()
@@ -1099,6 +1110,7 @@ def run_command(request, command, input_payload, env_overrides=None, env_unset=(
             raise CleanupUnconfirmedError() from err
         process = subprocess.Popen(
             command,
+            stdin=subprocess.PIPE if stdin_prompt is not None else None,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -1199,7 +1211,12 @@ def run_command(request, command, input_payload, env_overrides=None, env_unset=(
 
         primary_error = None
         returncode = None
+        stdin = None
         try:
+            offset = 0
+            stdin = process.stdin if stdin_prompt is not None else None
+            if stdin is not None:
+                os.set_blocking(stdin.fileno(), False)
             emit_status_preview(
                 request["invoke_id"], "Waiting for Cursor Agent output..."
             )
@@ -1215,8 +1232,30 @@ def run_command(request, command, input_payload, env_overrides=None, env_unset=(
                 left = deadline - time.monotonic()
                 if left <= 0:
                     raise subprocess.TimeoutExpired(command, timeout_seconds)
+                if stdin is not None and not stdin.closed:
+                    try:
+                        offset += os.write(
+                            stdin.fileno(), stdin_prompt[offset : offset + 16384]
+                        )
+                    except BlockingIOError:
+                        pass
+                    except BrokenPipeError:
+                        stdin.close()
+                    if offset == len(stdin_prompt):
+                        stdin.close()
                 try:
-                    returncode = process.wait(timeout=min(0.1, left))
+                    returncode = process.wait(
+                        timeout=min(
+                            0.005 if stdin is not None and not stdin.closed else 0.1,
+                            left,
+                        )
+                    )
+                    if (
+                        returncode == 0
+                        and stdin_prompt is not None
+                        and offset != len(stdin_prompt)
+                    ):
+                        raise RuntimeError("Cursor exited before receiving the prompt")
                     break
                 except subprocess.TimeoutExpired:
                     continue
@@ -1235,7 +1274,13 @@ def run_command(request, command, input_payload, env_overrides=None, env_unset=(
                 except Exception as err:
                     primary_error = primary_error or err
 
-            cleanup_ok = lifecycle.cleanup(finalization_tick)
+            stdin_ok = True
+            if stdin is not None:
+                try:
+                    stdin.close()
+                except OSError:
+                    stdin_ok = False
+            cleanup_ok = lifecycle.cleanup(finalization_tick) and stdin_ok
             reader_deadline = min(finalization_deadline, time.monotonic() + 1)
             readers_ok = finish_readers(readers, reader_deadline)
             # Reap the immediate child without a blocking wait or pipe drain.
@@ -1365,6 +1410,11 @@ def _handle_request(request):
             input_payload,
             env_overrides=env_overrides,
             env_unset=env_unset,
+            stdin_prompt=(
+                prompt.encode("utf-8")
+                if input_payload.get("prompt_transport") == "stdin"
+                else None
+            ),
         )
         completed = command_result["completed"]
         response_text = str(command_result.get("response_text") or "").strip()

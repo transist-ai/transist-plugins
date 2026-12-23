@@ -34,6 +34,13 @@ root = Path(root)
 def record(name):
     (root / name).write_text(json.dumps([os.getpid(), os.getpgrp()]))
 record("provider")
+if mode == "stdin":
+    assert sys.argv[3:] == ["--workspace", str(root)]
+    prefix, task = sys.stdin.buffer.read().split(b"\n\n# Task\n\n", 1)
+    assert prefix.startswith(b"# Ignored paths\n")
+    assert task == ("café\n" * 25000).rstrip().encode("utf-8")
+if mode == "stdin-closed":
+    os.close(0)
 if mode in {"child", "grandchild", "pipes", "resistant", "timeout", "exception",
             "observe", "denied", "late"}:
     child = os.fork()
@@ -61,7 +68,7 @@ print(json.dumps({"type":"system", "subtype":"init", "session_id":"session",
 print(json.dumps({"type":"result", "result":"safe response", "session_id":"session",
                   "usage":{"inputTokens":3,"outputTokens":2}}), flush=True)
 print("safe stderr", file=sys.stderr, flush=True)
-if mode in {"timeout", "exception"}:
+if mode in {"timeout", "exception", "stdin-blocked"}:
     time.sleep(30)
 sys.exit(7 if mode == "failure" else 0)
 """
@@ -184,6 +191,12 @@ class LifecycleTests(unittest.TestCase):
                     "run_root": str(root),
                 },
             }
+            if mode.startswith("stdin"):
+                request["input"].update(
+                    prompt="café\n" * 25000,
+                    prompt_transport="stdin",
+                    timeout_seconds=1 if mode == "stdin-blocked" else 5,
+                )
             process = subprocess.Popen(
                 [
                     sys.executable,
@@ -249,6 +262,16 @@ class LifecycleTests(unittest.TestCase):
                 self.assertEqual(result["output"]["response_text"], "safe response")
                 self.assertEqual(result["output"]["session_id"], "session")
                 self.assertEqual(result["usage"]["total_tokens"], 5)
+
+    def test_large_stdin_prompt_and_early_exit(self) -> None:
+        for mode, status in (
+            ("stdin", "success"),
+            ("stdin-closed", "failed"),
+            ("stdin-blocked", "failed"),
+        ):
+            with self.subTest(mode=mode):
+                result, _, _ = self.run_fixture(mode)
+                self.assertEqual(result["status"], status)
 
     def test_parent_child_and_orphan_grandchild(self) -> None:
         for mode in ("child", "grandchild"):
