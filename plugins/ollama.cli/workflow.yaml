@@ -1,6 +1,6 @@
 schema: transist.flow.v1
 id: ollama_cli_demo
-version: 0.1.2
+version: 0.1.3
 plugins:
   ollama.cli: 0.1.2
 inputs:
@@ -13,6 +13,11 @@ inputs:
 steps:
   - id: generate
     uses: process:ollama.cli/generate
+    network:
+      mode: loopback
+      allow_hosts: [127.0.0.1]
+      allow_ports: [11434]
+      tls_required: false
     prompt: "{{inputs.prompt}}"
     with:
       output_mode: compact

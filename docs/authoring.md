@@ -1,6 +1,8 @@
 # Authoring companion plugins
 
-Start with the canonical
+For managed examples use the [#128 network contract](https://github.com/transist-ai/transist/blob/cc127a654747e5091766f3781ecdb2177af8756b/docs/public/reference/network-policy.md)
+and [bound grant review](compatibility.md#review-authority-before-use).
+The v0.2.0 references below cover shared package conventions only:
 [Plugin Authoring Handbook](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md),
 [plugin guides](https://github.com/transist-ai/transist/tree/v0.2.0/docs/public/guides/plugins),
 and [manifest reference](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/plugin-manifest.md).
@@ -77,6 +79,13 @@ An integration's name or remote API does not determine its adapter: the outbound
 `http` package is `process`. HTTP network policy covers the runtime-to-service
 boundary, not arbitrary service-side downstream traffic. Describe endpoints and
 authority at the boundary actually enforced.
+
+For the [unreleased #128 candidate](compatibility.md#managed-https-candidate-128),
+use `network.mode: managed` directly on a process/MCP step only. Leave enclosing
+network policies at default. Require TLS, exact lowercase DNS names, exact ports
+and zero redirects. Review all host/port combinations. Do not copy proxy URLs
+into inputs, secrets, logs or files. Keep selected `managed_connect.py` copies
+byte-identical and update each affected package version and demo pin together.
 
 ## Environment, secrets, paths, and policy
 

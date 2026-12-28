@@ -3,16 +3,50 @@
 from collections.abc import Callable
 from contextlib import contextmanager
 import errno
+from http.server import HTTPServer
 import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 import time
-from typing import Iterator
+from typing import Iterator, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from namespace_peers import NamespacePeers
 
 TERMINAL = {"success", "failed", "canceled"}
 Command = Callable[..., str]
+
+
+@contextmanager
+def loopback_peer(
+    server: HTTPServer, workspace: Path, home: Path, *, expect_call: bool = True
+) -> Iterator["NamespacePeers"]:
+    """Serve one bound fixture in owned plugin namespaces until its runs settle."""
+    import namespace_peers
+
+    helper = namespace_peers.load_file(Path(namespace_peers.__file__))
+    with tempfile.TemporaryDirectory(dir=workspace, prefix="peer-") as tools:
+        with helper.NamespacePeers(
+            [server],
+            Path(tools),
+            [home / "plugins"],
+            home.parent / f"{Path(tools).name}.json",
+        ) as transport:
+            yield transport
+        if (
+            expect_call
+            and sys.platform == "linux"
+            and not any(
+                event["event"] == "bound"
+                and event["netns"] != event["host_netns"]
+                and event["ports"] == [server.server_port]
+                for event in transport.events
+            )
+        ):
+            raise AssertionError("fixture never bound inside a private namespace")
 
 
 @contextmanager
@@ -99,8 +133,20 @@ def settle_runs(home: Path, cli: Command) -> None:
         if report.get("status") in {"failed", "canceled"}:
             if report.get("cleanup", {}).get("finished_at_ms") is not None:
                 continue
-            cli("runs", "cleanup", name)
             deadline = time.monotonic() + 20
+            # Terminal status can appear just before the runner releases ownership.
+            while True:
+                try:
+                    cli("runs", "cleanup", name)
+                    break
+                except AssertionError as error:
+                    if (
+                        f"cannot start cleanup for '{name}': run tree is still owned "
+                        "by an active run process" not in str(error)
+                        or time.monotonic() >= deadline
+                    ):
+                        raise
+                    time.sleep(0.05)
             while True:
                 report = json.loads(cli("runs", "show", name))
                 if report.get("cleanup", {}).get("finished_at_ms") is not None:

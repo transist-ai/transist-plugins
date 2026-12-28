@@ -213,16 +213,15 @@ these environment variables grants additional authority by itself.
 
 ## Prerequisites
 
-- installed `transist` binary from:
-  <https://github.com/transist-ai/transist/releases/tag/v0.1.0>
+- the [catalog's #128 candidate CLI](../../docs/ci.md#run-locally) on `PATH`
 - a Python 3 runtime for the package entrypoint
 - any local command you intend to run through `shell.exec` available in `PATH`
 
 ## Install
 
 ```bash
-transist plugins install --path ./plugins/shell/plugin.yaml
-transist plugins inspect shell
+transist plugins install --home "$DEMO_HOME" --path ./plugins/shell/plugin.yaml
+transist plugins inspect --home "$DEMO_HOME" shell
 ```
 
 ## Testing
@@ -248,10 +247,15 @@ python3 ./plugins/shell/tests/live.py
 
 ## Demo Workflow
 
+`shell_demo@0.1.1` invokes only `echo` with `network.mode: none`.
+Use a fresh standalone home with `shell@0.1.0` installed.
+
 ```bash
-transist workflows check --path ./plugins/shell/workflow.yaml
-transist workflows install --path ./plugins/shell/workflow.yaml
-transist workflows run shell-demo --workflow shell_demo@0.1.0
+transist workflows check --home "$DEMO_HOME" --path ./plugins/shell/workflow.yaml
+transist workflows install --home "$DEMO_HOME" --path ./plugins/shell/workflow.yaml --approve
+transist workflows check --home "$DEMO_HOME" shell_demo@0.1.1 --live
+# Continue only if ready.
+transist workflows run --home "$DEMO_HOME" shell_demo@0.1.1 --run-ref shell-demo
 ```
 
 ## Related

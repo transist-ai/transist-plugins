@@ -1,5 +1,11 @@
 # `github.copilot.cli`
 
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
+The isolated macOS `gh copilot` probe reached compliant CONNECT only for
+`api.github.com`. Other destinations, TLS completion and provider access
+remain unverified.
+
 Package version: `0.1.0`.
 
 ## Gate decision metadata
@@ -166,7 +172,7 @@ Provider-specific reasoning/cache details are retained in the `usage.json`
 artifact hint, when usage is available.
 
 The shared offline installed-demo regression targets required-only input
-binding and explicit model/effort options through Transist v0.2.0:
+binding and explicit model/effort options with the #128 candidate and a local fixture:
 `python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py`. It uses disposable
 homes and mocks provider commands, without a live GitHub request.
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).
@@ -370,8 +376,7 @@ levels.
 - `gh` available in `PATH`
 - GitHub Copilot CLI available through `gh copilot`
 - a ready GitHub/Copilot auth state
-- installed `transist` binary from:
-  <https://github.com/transist-ai/transist/releases/tag/v0.1.0>
+- the [pinned #128 CLI](../../docs/ci.md#run-locally)
 
 ## Environment Variables
 
@@ -436,8 +441,6 @@ surface is environment-specific.
 ## Demo Workflow
 
 ```bash
-transist workflows check --path ./plugins/github.copilot.cli/workflow.yaml
-transist workflows install --path ./plugins/github.copilot.cli/workflow.yaml
-transist workflows check --workflow github_copilot_cli_demo@0.1.0 --inputs-file <inputs-file> --output readiness.json
-transist workflows run github-copilot-cli-demo --workflow github_copilot_cli_demo@0.1.0 --inputs-file <inputs-file> --readiness-file readiness.json
+# Inspect github_copilot_cli_demo@0.2.0 without launching Copilot.
+transist workflows explain --home "$DEMO_HOME" --path ./plugins/github.copilot.cli/workflow.yaml --format json
 ```

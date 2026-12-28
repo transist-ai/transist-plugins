@@ -1,5 +1,7 @@
 # Microsoft Freehand CLI (`freehand.cli`)
 
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
 `exec_task` runs one headless [Freehand](https://github.com/microsoft/FreeHand)
 task over Transist's process adapter. The wrapper uses Python's standard library
 and Freehand's `-p - --json` interface. It does not add a system prompt, a tool
@@ -8,7 +10,7 @@ separately and make `freehand`, `python3` and `bash` available to the runtime.
 
 ## Use in a workflow
 
-Pin `freehand.cli: 0.1.1` and invoke `process:freehand.cli/exec_task`. Start with
+Pin `freehand.cli: 0.1.2` and invoke `process:freehand.cli/exec_task`. Start with
 the [read-only demo](workflow.yaml), which requests network access to
 `api.openai.com:443` only. Put the API key in the runtime's secret store as
 `FREEHAND_API_KEY` and reference it with `with.secret_refs: [FREEHAND_API_KEY]`.
@@ -22,10 +24,11 @@ From a checkout, use a fresh standalone home for this unsigned source package:
 transist home init --home "$DEMO_HOME" --mode standalone
 transist plugins install --home "$DEMO_HOME" --path plugins/freehand.cli/plugin.yaml
 transist plugins inspect --home "$DEMO_HOME" freehand.cli
-transist workflows check --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml
-transist workflows install --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml
-transist workflows check --home "$DEMO_HOME" freehand_cli_demo@0.1.1 --inputs-file inputs.json --live
-transist workflows run --home "$DEMO_HOME" freehand_cli_demo@0.1.1 --inputs-file inputs.json
+# Set policy.profile: allowlist and enable process secret delivery.
+transist workflows check --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml --inputs-file inputs.json --format json
+# Review report.policy_suggestion, load the exact grants and repeat the source check.
+transist workflows install --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml --approve
+transist workflows check --home "$DEMO_HOME" freehand_cli_demo@0.1.2 --inputs-file inputs.json --live
 ```
 
 `inputs.json` supplies `workspace` (a canonical absolute directory), `model`
@@ -73,9 +76,10 @@ most once per second, with no tool output or message previews. It returns
 canonical token usage and a `usage.json` artifact when Freehand reports counts.
 The `freehand.json` evidence hint records the CLI version and event schema.
 
-Transist controls the workspace, sandbox and process lifecycle. Its process
-`allowlist` describes intended destinations; it does not enforce per-host
-egress. Use an external network boundary if you need that restriction.
+Transist controls the workspace, sandbox and process lifecycle. The demo
+requires managed HTTPS to `api.openai.com:443`. A macOS probe of Freehand
+0.1.3 OpenAI Responses confirmed CONNECT, Host, Basic and SNI. The fixture
+rejected TLS and stopped the retrying child. Provider acceptance is unverified.
 
 On cancellation or timeout the wrapper interrupts Freehand so it can stop its
 active tool, then terminates the CLI if it does not exit. The wrapper starts a
@@ -84,8 +88,10 @@ resume and raw transcripts are not part of this action.
 
 ## Environment
 
-The wrapper creates a narrow child environment. Other host variables, including
-proxy settings and other provider keys, are not forwarded.
+The wrapper forwards matching runtime `HTTPS_PROXY` and `https_proxy` secrets
+only in managed mode. It excludes both from Freehand's tool shell and rejects
+results that reflect the credentials. Other proxy settings and provider keys
+are not forwarded.
 
 | Variable | Source and policy |
 | --- | --- |
@@ -108,6 +114,6 @@ env -u PYTHONPATH python3 -B -m unittest discover -s plugins/freehand.cli/tests
 ```
 
 For the installed test with a fake CLI, run `scripts/check_installed.py` from
-the repository root with `--package freehand.cli`, explicit Transist and admin
-v0.2.0 binaries, and a disposable fixture base. It checks prompt-file injection,
+the repository root with `--package freehand.cli`, matching #128 CLI and admin
+builds, and a disposable fixture base. It checks prompt-file injection,
 managed-document handoff, usage, evidence and secret confinement.

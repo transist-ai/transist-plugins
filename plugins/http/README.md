@@ -1,6 +1,8 @@
 # `http`
 
-Status: experimental. Package version: `0.1.0`.
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
+Status: experimental. Package version: `0.2.0`.
 
 `http` is a generic outbound HTTP/S `process` plugin for one-off REST-style
 calls from Transist workflows without authoring a service-specific client
@@ -9,23 +11,22 @@ plugin.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:http@0.1.0` load, and selected `action:http@0.1.0/{request|download}` invoke.
+- Capability grants: adapter invoke, `plugin:http@0.2.0` load, and selected `action:http@0.2.0/{request|download}` invoke.
 - Secrets: optional `HTTP_SECRET_1` through `HTTP_SECRET_8`, delivered only when referenced by the action.
 - Filesystem: declare a writable workflow workspace for durable downloads; `run://` destinations are invocation-private scratch.
-- External endpoints: defined by each action's `url` input. Grant the exact HTTPS host and port for every destination; HTTP is supported only for loopback hosts.
+- Endpoints: each action supplies a URL. See the runtime compatibility limits below.
 
 ## Current Scope
 
 This package ships `request` and `download` actions with a fail-closed network
 policy model:
 
-- external egress requires `policy.network.mode: allowlist`
-- workflow-authored `allow_hosts` and optional `allow_ports` are enforced in-plugin
-- policy absence or `mode: any` is denied unless `HTTP_ALLOW_ANY=1`
-- `mode: none` and `mode: loopback` surface a clean `transport_error`
-- DNS resolution is validated before connect and the plugin pins the socket to a validated IP
-- redirects are revalidated hop-by-hop and bounded by `max_redirects`
-- proxy environment variables are ignored because the plugin opens direct sockets
+- `mode: loopback` requires explicit literal loopback IPs and ports for both actions
+- `mode: none` denies all outbound calls
+- the legacy `allowlist` mode checks hosts and optional ports in the plugin
+- absent policy or `mode: any` is denied unless the optional inherited `HTTP_ALLOW_ANY=1` is set; leave it unset. It cannot override `none` or `loopback`
+- direct modes ignore proxies, pin a validated IP and revalidate bounded redirects
+- `managed` requires matching runtime `HTTPS_PROXY` and `https_proxy` secrets, verified TLS and exact host/port. The broker resolves the host. Both actions reject redirect following, proxy headers and caller-supplied Host or framing headers
 - secret-backed headers are supplied through the fixed `HTTP_SECRET_1..8` slot pool
 - downloads stream to a temp file, enforce a hard byte cap, verify optional `sha256`, and atomically move into a workspace-relative destination or invocation-local `run://...`
 - `SIGTERM` cancellation closes the active socket and removes partial downloads before exit
@@ -33,9 +34,34 @@ policy model:
 The package is intentionally not a proxy, not a per-API SDK, and not a generic
 local filesystem or execution surface.
 
-The plugin consumes the runtime-forwarded effective network policy. The demo
-declares the narrow root allowlist required for `https://httpbin.org/json`:
-`httpbin.org:443`, TLS required, and at most five redirects.
+The external `http_demo@0.2.0` pins `http@0.2.0` and requests a managed
+tunnel only to `httpbin.org:443`. Runtime #117 cannot run it.
+
+### Local loopback
+
+Version `0.1.0` rejected all loopback policies. Version `0.2.0` supports
+the following effective policy for a local service on port 8080:
+
+```yaml
+network:
+  mode: loopback
+  allow_hosts: ["127.0.0.1"]
+  allow_ports: [8080]
+  tls_required: false
+```
+
+Both lists must be nonempty. Every host must be a literal loopback IP
+(`127.0.0.0/8` or `::1`), without a zone, scheme or port. Use brackets
+around IPv6 in the URL only. Names such as `localhost` are denied. Each
+allowed IP may use any listed integer port (1–65535). Default HTTP and
+HTTPS ports must also be listed. Set `tls_required: true` to require HTTPS.
+
+The plugin checks every numeric address and pins each socket to the exact
+IP and port. It rejects custom `Host` headers and cross-origin redirects.
+Same-origin redirects repeat the checks. `max_redirects` accepts 1–5;
+zero or omission uses five. These endpoint checks run inside the plugin.
+Linux private loopback cannot reach host listeners. The installed test
+binds its own peer inside the plugin namespace. macOS shares host loopback.
 
 ## Actions
 
@@ -106,27 +132,22 @@ example `Authorization: Bearer {value}`.
 
 ## Known Limitations
 
-- the plugin consumes runtime-forwarded `request.policy.network`; the root workflow declaration is the authority request
-- this `process` plugin cooperatively enforces the forwarded allowlist for
-  outbound requests and redirects; the process adapter does not provide an
-  OS-level egress boundary. Host-enforced HTTP-adapter checks do not apply to
-  this package.
+- the plugin consumes runtime-forwarded `request.policy.network`; managed policy belongs only on the step
+- The process sandbox can restrict traffic to loopback. In that mode it
+  cannot enforce individual endpoints like the runtime HTTP adapter.
 - the secret-header pool is fixed at eight slots per call
 - oversize downloads map to `validation_error` because the canonical APP set does not currently expose a dedicated resource-limit code
 
 ## Verification
 
-Unit schema checks require Python's `jsonschema` package. The offline E2E uses
-verified Transist/admin v0.2.0 executables selected with `TRANSIST_BIN`
-and `TRANSIST_ADMIN_BIN`, plus disposable storage in `TRANSIST_FIXTURE_BASE`,
-and a working native sandbox. No sibling source-checkout binary is required;
-its only HTTP endpoint is a local fake server.
+Unit schema checks require Python's `jsonschema` package. The offline E2E
+requires an explicit `TRANSIST_BIN`, disposable storage in
+`TRANSIST_FIXTURE_BASE` and a working native sandbox. Use the
+[pinned #128 CLI](../../docs/ci.md#run-locally) for this candidate.
+The fixture exercises both actions and redirects against a local test server.
 
 ```bash
 python3 plugins/http/tests/smoke.py
 python3 -m unittest discover -s plugins/http/tests -p 'test_*.py'
 python3 plugins/http/tests/e2e.py
-transist plugins install --path ./plugins/http/plugin.yaml
-transist plugins inspect http
-transist workflows check --path ./plugins/http/workflow.yaml
 ```

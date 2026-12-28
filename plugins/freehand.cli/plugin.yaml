@@ -1,6 +1,6 @@
 schema: transist.plugin.v1
 id: freehand.cli
-version: 0.1.1
+version: 0.1.2
 adapter: process
 default_provider_kind: external
 entrypoint:
@@ -17,6 +17,7 @@ prerequisites:
 package:
   files:
     - plugin.py
+    - managed_connect.py
     - schemas/exec_task.input.schema.json
     - schemas/exec_task.output.schema.json
     - schemas/gate-decision.schema.json

@@ -5,13 +5,39 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from installed_fixture import remove_disposable_directory, settle_runs
+from installed_fixture import loopback_peer, remove_disposable_directory, settle_runs
 
 
 class FixtureTeardownTests(unittest.TestCase):
     """Planned states are active; cleanup must finish before fixture removal."""
+
+    def test_linux_peer_proof(self) -> None:
+        """Only denial-only cases can omit a private peer binding."""
+        with tempfile.TemporaryDirectory() as root, patch(
+            "namespace_peers.load_file"
+        ) as load, patch("installed_fixture.sys.platform", "linux"):
+            peer = MagicMock(server_port=8123)
+            workspace = Path(root)
+            transport = (
+                load.return_value.NamespacePeers.return_value.__enter__.return_value
+            )
+            transport.events = []
+            with loopback_peer(peer, workspace, workspace / "home", expect_call=False):
+                pass
+            for namespace, ports in ((1, [8123]), (2, [9999])):
+                transport.events = [
+                    dict(event="bound", host_netns=1, netns=namespace, ports=ports)
+                ]
+                with self.assertRaisesRegex(AssertionError, "private namespace"):
+                    with loopback_peer(peer, workspace, workspace / "home"):
+                        pass
+            transport.events = [
+                dict(event="bound", host_netns=1, netns=2, ports=[8123])
+            ]
+            with loopback_peer(peer, workspace, workspace / "home"):
+                pass
 
     def test_disappearing_child_retries_until_root_is_removed(self) -> None:
         """A concurrent summary rename cannot leave a fixture behind or fail cleanup."""
@@ -70,6 +96,29 @@ class FixtureTeardownTests(unittest.TestCase):
             self.assertEqual(calls[1], ("runs", "cancel", "fixture"))
             self.assertEqual(calls[4], ("runs", "cleanup", "fixture"))
             self.assertEqual(calls[-1], ("runs", "show", "fixture"))
+
+    def test_cleanup_retries_only_finishing_owner(self) -> None:
+        """Retry the short terminal ownership race, never a policy error."""
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root)
+            (home / "runs/run_fixture").mkdir(parents=True)
+            attempts = []
+
+            def cli(*args: str) -> str:
+                """Return a terminal state while the runner still owns its tree."""
+                if args[1] == "show":
+                    return '{"status":"failed"}'
+                attempts.append(args)
+                if len(attempts) == 1:
+                    raise AssertionError(
+                        "cannot start cleanup for 'fixture': run tree is still "
+                        "owned by an active run process (pid 42) that is finishing"
+                    )
+                raise AssertionError("policy denied")
+
+            with self.assertRaisesRegex(AssertionError, "policy denied"):
+                settle_runs(home, cli)
+            self.assertEqual(attempts, [("runs", "cleanup", "fixture")] * 2)
 
     def test_success_and_finished_cleanup_need_no_mutation(self) -> None:
         """Successful or already-cleaned terminal runs are inspection-only."""

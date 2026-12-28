@@ -1,6 +1,8 @@
 # Anthropic Messages provider
 
-`anthropic@0.1.1` is an external APP/process plugin exposing `chat_complete`
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
+`anthropic@0.2.0` is an external APP/process plugin exposing `chat_complete`
 through the native, non-streaming Anthropic Messages API. Requires Python 3.10+
 on a Unix platform with `SIGALRM`/`setitimer`. Uses only the standard library,
 with no SDK, sibling runtime dependency, child process or temporary storage.
@@ -68,13 +70,12 @@ whitespace-bearing, control-bearing or non-ASCII credentials fail with
 
 ## Runtime Capabilities And Endpoints
 
-- Adapter: `process`; plugin `anthropic@0.1.1`; action `chat_complete`, invoked as
+- Adapter: `process`; plugin `anthropic@0.2.0`; action `chat_complete`, invoked as
   `process:anthropic/chat_complete`; provider kind: `external`. A local-only run
   cannot dispatch this action.
 - Governed policy must grant this version-pinned plugin/action, resolution and
   delivery of `ANTHROPIC_API_KEY`, and the exact destination network capability.
-  Use the installed workflow's input-bound readiness report and
-  `workflows authorize` commands below to apply missing eligible authority.
+  Review the bound source report's `policy_suggestion` before installation.
 - No workspace or user filesystem access is required by the action. The plugin
   reads its installed payload, uses no child process or temporary storage, and
   emits usage as an artifact hint for runtime persistence.
@@ -84,9 +85,9 @@ whitespace-bearing, control-bearing or non-ASCII credentials fail with
   or explicitly approved compatible deployments, not Bedrock/Vertex routing.
 
 Require effective `policy.network` access to `api.anthropic.com:443`, normally
-with `mode: allowlist`,
+with step-only `mode: managed`,
 `allow_hosts: [api.anthropic.com]`, `allow_ports: [443]`, `tls_required: true`.
-Only `allowlist` and `loopback` modes are accepted. Nonempty host/port restrictions
+Direct modes are `allowlist` and `loopback`. Nonempty host/port restrictions
 and `tls_required` apply to both. Allowlist mode requires a matching host.
 
 ## Transport, cancellation and retries
@@ -99,11 +100,12 @@ fallback is supported.
 
 Overrides must be an HTTPS origin with an empty path or `/`, no userinfo, query,
 fragment, malformed port or controls. HTTP is allowed only for literal loopback
-addresses or `localhost`, subject to policy. Hosts are normalized; all DNS
+addresses or `localhost`, subject to policy. On direct paths, all DNS
 answers must be loopback for loopback destinations or globally routable,
 non-multicast otherwise. Mixed safe/unsafe answers are rejected. One validated
 address is pinned; TLS still verifies the hostname using the default trust store.
-Proxies are ignored and redirects are never followed.
+Managed HTTPS requires matching runtime `HTTPS_PROXY` and `https_proxy` secrets.
+Only the broker resolves the host. Direct modes ignore proxies. No redirects.
 
 The smallest action/APP `timeout_ms`/APP `max_timeout_ms` is a single absolute
 deadline starting before DNS. DNS waiting, connect, TLS, send, headers and body
@@ -186,19 +188,18 @@ not use it.
 
 This package is distributed as a **source directory**, not a provider SDK or
 pre-signed archive. The selected runtime payload is `plugin.yaml` plus exactly
-`plugin.py` and the two action schemas in `package.files`. The
+`plugin.py`, `managed_connect.py` and the two action schemas in `package.files`. The
 `plugin_dir_sha256` digest and detached signature cover only that selected
 payload; README/tests/demo workflow are excluded and not installed as runtime
 dependencies. The demo must be installed or packaged separately as a workflow.
 This source package ships no signature.
 
-Published and installed version payloads are immutable. Version `0.1.1` keeps
-SIGTERM from interrupting the terminal APP result during shutdown. Validate the
-new digest and matching signature in a fresh home. Never
-overwrite `anthropic@0.1.0` in place. Documentation-only changes do not change
-its selected payload. Prepared runs pin installed plugin bytes.
+Published and installed version payloads are immutable. Candidate `0.2.0`
+adds the managed transport and keeps the shutdown protection from `0.1.1`.
+Validate the new digest in a fresh home. Preserve prior installs and their
+signatures. Prepared runs pin installed plugin bytes.
 
-The lifecycle commands below target **Transist/admin v0.2.0**.
+The lifecycle commands below require matching Transist/admin builds from #128.
 Current both-platform release validation is [recorded separately](../../docs/validation.md).
 Check `transist --version` and
 `transist-admin --version` before following them. Keep private signing keys
@@ -219,7 +220,7 @@ result in a real subprocess. It also tests the system-only `PATH` used by
 runtime readiness probes. Postponed annotation evaluation lets those
 probes handshake on macOS's system Python 3.9; use Python 3.10+ for invocation.
 
-The deterministic E2E runner requires verified **Transist and transist-admin 0.2.0**,
+The deterministic E2E runner requires the pinned candidate binaries (both report `0.2.0`),
 Python 3.10+, and working platform sandbox support. Set explicit `TRANSIST_BIN`,
 `TRANSIST_ADMIN_BIN` and disposable `TRANSIST_FIXTURE_BASE`.
 Missing prerequisites or sandbox failures are errors, never skips.
@@ -237,7 +238,8 @@ must send exactly one request. SIGTERM and both APP timeout minima are tested
 directly against the real subprocess transport; provider cases run through
 installed workflows and poll persisted run inspection for terminal outcomes.
 
-Each test uses fresh standalone homes with only process secret delivery enabled.
+The tests use disposable homes. The managed demo readiness test also requires
+the allowlist profile and checks the exact suggested grants before loading them.
 It installs, lists and inspects the package, installs generated workflows and
 checks readiness, and scans **all regular home files** and emitted CLI/APP data
 for raw and padded/unpadded standard/URL-safe Base64 credential canaries,
@@ -258,9 +260,9 @@ keeping test evidence.
 
 ## Demo workflow
 
-`workflow.yaml` defines `anthropic_demo@0.1.1`, pinned to `anthropic: 0.1.1`, with
-required `model` and `prompt` inputs and a fixed system instruction. Root network
-access is denied; only the `ask` step permits TLS to `api.anthropic.com:443`.
+`workflow.yaml` defines `anthropic_demo@0.2.0`, pinned to `anthropic: 0.2.0`, with
+required `model` and `prompt` inputs and a fixed system instruction. Only
+the `ask` step declares network access, to `api.anthropic.com:443`.
 It binds `ANTHROPIC_API_KEY` through `with.secret_refs`. Configure that runtime
 secret externally and allow process secret delivery before checking readiness.
 
@@ -273,7 +275,7 @@ From this package directory, initialize an explicitly selected standalone home
 transist --home ./demo-home home init --mode standalone
 ```
 
-Apply the process secret-delivery configuration above to
+Set `policy.profile: allowlist` and apply the process secret-delivery configuration to
 `./demo-home/config.yaml`. Supply the credential externally, plus nonempty
 `ANTHROPIC_MODEL` and `ANTHROPIC_PROMPT` in your shell environment. Then:
 
@@ -284,24 +286,19 @@ transist --home ./demo-home plugins install --path ./plugin.yaml
 transist --home ./demo-home plugins list
 transist --home ./demo-home plugins inspect anthropic
 transist --home ./demo-home workflows check --path ./workflow.yaml \
-  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
+  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --format json
+# Review and load the bound report.policy_suggestion as described above.
+# Repeat the source check before installing.
 transist --home ./demo-home workflows install --path ./workflow.yaml --approve
-transist --home ./demo-home workflows check --workflow anthropic_demo@0.1.1 \
+transist --home ./demo-home workflows check anthropic_demo@0.2.0 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
-transist --home ./demo-home workflows run anthropic-demo --workflow anthropic_demo@0.1.1 \
+transist --home ./demo-home workflows run anthropic_demo@0.2.0 --run-ref anthropic-demo \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./demo-home runs show anthropic-demo
 ```
 
-Run only after check reports `ready`. If check reports eligible missing
-authority, authorize with the same inputs and check again:
-
-```sh
-transist --home ./demo-home workflows authorize --workflow anthropic_demo@0.1.1 \
-  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --approve
-transist --home ./demo-home workflows check --workflow anthropic_demo@0.1.1 \
-  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
-```
+Run only after check reports `ready`. On #128, authorization dry runs for
+managed secret references can stop at `secret_value: not_evaluated`.
 
 `ANTHROPIC_MODEL`/`ANTHROPIC_PROMPT` are example-command variables, not plugin
 environment inputs. A run sends the prompt to Anthropic and may incur API costs.
@@ -328,7 +325,7 @@ transist-admin plugin sign . --private-key-file ../anthropic-demo-release/signin
   --output ../anthropic.sig
 transist-admin plugin verify . --signature ../anthropic.sig \
   --trust-root-file ../anthropic-demo-release/trust.pub
-transist-admin workflow package ./workflow.yaml --version 0.1.1 \
+transist-admin workflow package ./workflow.yaml --version 0.2.0 \
   --private-key-file ../anthropic-demo-release/signing.key \
   --output ../anthropic-demo-release/workflow-package
 transist --home ./governed-home home init --mode governed
@@ -351,16 +348,14 @@ supply the same external credential/model/prompt. Check and apply only eligible
 missing authority using the exact bound inputs:
 
 ```sh
-transist --home ./governed-home workflows check --workflow anthropic_demo@0.1.1 \
+transist --home ./governed-home workflows check anthropic_demo@0.2.0 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
-# If check reports eligible missing authority:
-transist --home ./governed-home workflows authorize --workflow anthropic_demo@0.1.1 \
-  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --approve
-transist --home ./governed-home workflows check --workflow anthropic_demo@0.1.1 \
+# If needed, review the bound source fragment and recheck the installed version.
+transist --home ./governed-home workflows check anthropic_demo@0.2.0 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 # Only after status is ready:
-transist --home ./governed-home workflows run anthropic-trusted-demo \
-  --workflow anthropic_demo@0.1.1 --trusted-execution \
+transist --home ./governed-home workflows run anthropic_demo@0.2.0 \
+  --run-ref anthropic-trusted-demo --trusted-execution \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./governed-home runs show anthropic-trusted-demo
 ```
@@ -368,8 +363,8 @@ transist --home ./governed-home runs show anthropic-trusted-demo
 To uninstall a version, select the home explicitly:
 
 ```sh
-transist --home ./demo-home plugins uninstall anthropic --version 0.1.1
-transist --home ./governed-home plugins uninstall anthropic --version 0.1.1
+transist --home ./demo-home plugins uninstall anthropic --version 0.2.0
+transist --home ./governed-home plugins uninstall anthropic --version 0.2.0
 ```
 
 Failed resumable runs can still pin the package. If removal reports a run pin,
@@ -412,8 +407,8 @@ Anthropic credentials.
 | HTTP 429 (`rate_limit_error`) | Check workspace rate/spend limits, reduce concurrency and configure bounded workflow backoff. The plugin does not retry. |
 | HTTP 500/503/529 (`tool_execution_error`) | Provider failure/overload; check provider status and use bounded workflow retries if appropriate. No raw provider body is exposed. |
 | `timeout_error` / HTTP 408 or 504 | Check connectivity and provider latency. Adjust action timeout up to 120000 ms and any tighter APP limits; all phases share one deadline. |
-| `configuration_error` / capability denial | Check exact host/port/TLS policy and input-bound grants. Root network denial is intentional; only the demo's `ask` step allows the official endpoint. Proxies cannot bypass policy. |
-| `transport_error` | Check DNS, verified TLS trust and direct connectivity; proxy-only environments require an approved direct route. |
+| `configuration_error` / capability denial | Check step-only managed policy, exact host/port/TLS and input-bound grants. |
+| `transport_error` | Check broker availability, target TLS trust and the approved tunnel. |
 | `protocol_error` | The response must contain nonblank projected text within 1 MiB. Tool-use/pause continuations are unsupported; use the P0 non-streaming text contract. |
 
 Diagnostics retain only fixed text, HTTP status and safe request IDs. Use a safe

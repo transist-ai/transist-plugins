@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
+from collections.abc import Iterator
+import http.client
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 import urllib.error
@@ -12,10 +16,11 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from jira_output import compact_result, project_output  # noqa: E402
+import managed_connect  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 PLUGIN_ID = "jira.rest"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.2.0"
 ACTIONS = [
     "get_issue",
     "search_issues",
@@ -168,6 +173,35 @@ def select_transition(transitions, requested_name):
     return None, f"transition or target status '{requested_name}' not found"
 
 
+@contextmanager
+def _exchange(
+    request: urllib.request.Request, network: dict | None
+) -> Iterator[http.client.HTTPResponse]:
+    if network is None:
+        with urllib.request.urlopen(request) as response:
+            yield response
+        return
+    url = urllib.parse.urlsplit(request.full_url)
+    connection = managed_connect.Connection(network, url, 30)
+    try:
+        connection.request(
+            request.get_method(),
+            request.selector,
+            request.data,
+            dict(request.header_items()),
+        )
+        with connection.getresponse() as response:
+            if not 200 <= response.status < 300:
+                raise urllib.error.HTTPError(
+                    "", response.status, "Jira request failed", {}, None
+                )
+            yield response
+            if response.length:
+                raise ResponseLimitError("incomplete Jira response")
+    finally:
+        connection.close()
+
+
 def jira_request(
     method: str,
     url: str,
@@ -176,6 +210,7 @@ def jira_request(
     *,
     max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
     mutation_state: dict | None = None,
+    network: dict | None = None,
 ) -> dict:
     """Read bounded JSON; mark supplied invocation state before mutation dispatch."""
     body = None
@@ -193,7 +228,7 @@ def jira_request(
     )
     if mutation_state is not None:
         mutation_state["_mutation_dispatched"] = True
-    with urllib.request.urlopen(request) as response:
+    with _exchange(request, network) as response:
         # Jira returns 204 No Content (empty body) for successful POSTs such as
         # /transitions; treat any empty/whitespace body as an empty JSON object
         # so callers that ignore the return value do not blow up on json.loads.
@@ -212,7 +247,11 @@ def jira_request(
         raw = b"".join(chunks).decode("utf-8")
         if not raw.strip():
             return {}
-        return json.loads(raw)
+        parsed = json.loads(raw)
+        if network is not None:
+            guard = managed_connect.ResponseGuard(auth_header, auth_header.split()[-1])
+            guard.check(json.dumps(parsed, ensure_ascii=False).encode())
+        return parsed
 
 
 def jira_site_url(input_payload):
@@ -369,29 +408,59 @@ def unique_path(output_dir, filename, attachment_id):
         index += 1
 
 
-def fetch_to_file(url, auth_header, dest, max_bytes):
+def _direct_attachment_url(url: str, network: dict) -> str:
+    """Request Cloud bytes directly, keeping the approved origin and other fields."""
+    parsed = urllib.parse.urlsplit(url)
+    managed_connect.validate(network, parsed)
+    if not re.fullmatch(
+        r"(?:/jira)?/rest/api/(?:2|3|latest)/attachment/content/[0-9]+/?", parsed.path
+    ):
+        return url
+    fields = [
+        field
+        for field in parsed.query.split("&")
+        if field and urllib.parse.unquote_plus(field.partition("=")[0]) != "redirect"
+    ]
+    fields.append("redirect=false")
+    return parsed._replace(query="&".join(fields)).geturl()
+
+
+def fetch_to_file(url, auth_header, dest, max_bytes, network=None):
+    if network is not None:
+        url = _direct_attachment_url(url, network)
     request = urllib.request.Request(
         url,
         method="GET",
         headers={"Authorization": auth_header, "Accept": "*/*"},
     )
-    with urllib.request.urlopen(request) as response:
+    with _exchange(request, network) as response:
         total = 0
+        guard = (
+            managed_connect.ResponseGuard(auth_header, auth_header.split()[-1])
+            if network
+            else None
+        )
         fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        with os.fdopen(fd, "wb") as handle:
-            while True:
-                chunk = response.read(65536)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if max_bytes and total > max_bytes:
-                    handle.close()
-                    try:
-                        os.remove(dest)
-                    except OSError:
-                        pass
-                    raise RuntimeError("size_exceeds_max")
-                handle.write(chunk)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                while True:
+                    chunk = response.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if max_bytes and total > max_bytes:
+                        raise RuntimeError("size_exceeds_max")
+                    if guard:
+                        guard.check(chunk)
+                    handle.write(chunk)
+                if network and response.length:
+                    raise ResponseLimitError("incomplete Jira attachment")
+        except Exception:
+            try:
+                os.remove(dest)
+            except OSError:
+                pass
+            raise
     return total
 
 
@@ -412,6 +481,7 @@ def download_attachments_from_issue(
     allowed_extensions,
     allowed_mime_prefixes,
     max_bytes,
+    network=None,
 ):
     attachments = jira_issue.get("attachments") or []
     os.makedirs(output_dir, exist_ok=True)
@@ -435,7 +505,12 @@ def download_attachments_from_issue(
             skipped.append(skip_record(attachment, "fetch_failed"))
             continue
         try:
-            total = fetch_to_file(content_url, auth_header, dest, max_bytes)
+            total = fetch_to_file(content_url, auth_header, dest, max_bytes, network)
+        except TimeoutError:
+            if network is not None:
+                raise
+            skipped.append(skip_record(attachment, "fetch_failed"))
+            continue
         except RuntimeError as err:
             reason = (
                 "size_exceeds_max" if "size_exceeds_max" in str(err) else "fetch_failed"
@@ -495,6 +570,7 @@ def fetch_issue(request, input_payload, auth_header, issue_key):
         "GET",
         f"{site_url}/rest/api/3/issue/{issue_key}?{query}",
         auth_header,
+        network=request.get("_managed"),
         max_response_bytes=input_payload.get(
             "max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES
         ),
@@ -539,7 +615,35 @@ def handle_request(request: dict) -> dict:
             "validation",
             "none",
         )
-    result = handle_action(local)
+    network = (request.get("policy") or {}).get("network") or {}
+    local["_managed"] = None
+    if network.get("mode") == "managed":
+        try:
+            managed_connect.validate(network)
+            # A Jira credential must never cross origins, even for attachment URLs.
+            if len(network["allow_hosts"]) != 1 or len(network["allow_ports"]) != 1:
+                raise managed_connect.Denied("expected one Jira origin")
+            local["_managed"] = network
+            with managed_connect.budget(request, 30000):
+                result = handle_action(local)
+        except managed_connect.Denied:
+            return failed_result(
+                request["invoke_id"],
+                "invalid managed Jira policy",
+                "validation_error",
+                "validation",
+                "none",
+            )
+        except TimeoutError:
+            result = failed_result(
+                request["invoke_id"],
+                "Jira request timed out",
+                "timeout_error",
+                "timeout",
+                "safe",
+            )
+    else:
+        result = handle_action(local)
     if result["status"] == "failed" and local["_mutation_dispatched"]:
         if result.get("error", {}).get("retryability") == "safe":
             result["error"]["retryability"] = "operator"
@@ -566,6 +670,9 @@ def handle_action(request: dict) -> dict:
     input_payload = request.get("input") or {}
 
     auth_header = os.environ.get("JIRA_AUTH_HEADER", "").strip()
+    network = request.get("_managed")
+    if network and (not auth_header.isascii() or not auth_header.isprintable()):
+        auth_header = ""
     if not auth_header:
         return failed_result(
             invoke_id,
@@ -628,6 +735,7 @@ def handle_action(request: dict) -> dict:
                 f"{jira_site_url(input_payload)}/rest/api/3/search/jql",
                 auth_header,
                 request_payload,
+                network=network,
                 max_response_bytes=input_payload.get(
                     "max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES
                 ),
@@ -769,6 +877,7 @@ def handle_action(request: dict) -> dict:
                 f"{jira_site_url(input_payload)}/rest/api/3/issue",
                 auth_header,
                 {"fields": fields},
+                network=network,
                 max_response_bytes=input_payload.get(
                     "max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES
                 ),
@@ -814,6 +923,7 @@ def handle_action(request: dict) -> dict:
                     f"{jira_site_url(input_payload)}/rest/api/3/issue/"
                     f"{issue_key}/transitions",
                     auth_header,
+                    network=network,
                     max_response_bytes=input_payload.get(
                         "max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES
                     ),
@@ -839,6 +949,7 @@ def handle_action(request: dict) -> dict:
                     f"{issue_key}/transitions",
                     auth_header,
                     {"transition": {"id": selected.get("id")}},
+                    network=network,
                     max_response_bytes=input_payload.get(
                         "max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES
                     ),
@@ -910,6 +1021,7 @@ def handle_action(request: dict) -> dict:
                 allowed_extensions,
                 allowed_mime_prefixes,
                 max_bytes,
+                network,
             )
             # Each manifest member is relative to THIS manifest, not to an old
             # invocation or a caller's repository. Keep nested manifests portable.
@@ -983,6 +1095,16 @@ def handle_action(request: dict) -> dict:
             "safe",
         )
     except Exception as err:
+        if network:
+            if isinstance(err, TimeoutError):
+                raise
+            return failed_result(
+                invoke_id,
+                "managed Jira request failed",
+                "transport_error",
+                "transport",
+                "safe",
+            )
         return failed_result(
             invoke_id,
             f"Jira plugin failed: {err}",

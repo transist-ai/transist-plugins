@@ -1,5 +1,11 @@
 # `openspec`
 
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
+Both steps target the documented GitHub Copilot endpoints. An isolated
+`gh copilot` probe reached compliant CONNECT only for `api.github.com`.
+OpenSpec child routing and provider acceptance remain unverified.
+
 Package version: `0.1.1`.
 
 Both actions accept `prompt_transport: stdin` with current Cursor, Codex, and
@@ -500,8 +506,7 @@ with `usage: null`.
   - `gh copilot` for `gh-copilot`
   - `codex` for `codex`
   - `cursor-agent` for `cursor`
-- installed `transist` binary from:
-  <https://github.com/transist-ai/transist/releases/tag/v0.1.0>
+- the [pinned #128 CLI](../../docs/ci.md#run-locally)
 
 Repo-local `openspec/` initialization is required only for the default
 repo-local change mode. Canonical export and approved-bundle verification use a
@@ -536,5 +541,5 @@ describe that boundary; changing captured workflow assets needs separate review
 and validation.
 
 ```bash
-transist workflows check --path ./plugins/openspec/workflow.yaml
+transist workflows explain --home "$DEMO_HOME" --path ./plugins/openspec/workflow.yaml --format json
 ```

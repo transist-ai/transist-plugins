@@ -685,7 +685,7 @@ class ContractTests(unittest.TestCase):
             code, frames, stderr = run_process_plugin_main(plugin, request())
         self.assertEqual((code, stderr), (0, ""))
         self.assertEqual(len(frames), 2)
-        self.assertEqual(frames[0]["plugin"], {"id": "anthropic", "version": "0.1.1"})
+        self.assertEqual(frames[0]["plugin"], {"id": "anthropic", "version": "0.2.0"})
         self.assertEqual(
             frames[0]["capabilities"],
             {
@@ -759,7 +759,8 @@ class ContractTests(unittest.TestCase):
         """Check explicit runtime payload and Draft 2020-12 structural contracts."""
         manifest = (PACKAGE / "plugin.yaml").read_text()
         self.assertIn(
-            "files: [plugin.py, schemas/chat_complete.input.schema.json, "
+            "files: [plugin.py, managed_connect.py, "
+            "schemas/chat_complete.input.schema.json, "
             "schemas/chat_complete.output.schema.json]",
             manifest,
         )
@@ -786,7 +787,10 @@ class ContractTests(unittest.TestCase):
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    self.assertIn(alias.name.split(".")[0], sys.stdlib_module_names)
+                    self.assertIn(
+                        alias.name.split(".")[0],
+                        sys.stdlib_module_names | {"managed_connect"},
+                    )
             elif isinstance(node, ast.ImportFrom):
                 self.assertEqual(node.level, 0)
                 self.assertIn(node.module.split(".")[0], sys.stdlib_module_names)

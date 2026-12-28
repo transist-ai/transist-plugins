@@ -114,11 +114,11 @@ class StaticChecksTests(unittest.TestCase):
             self.assertFalse(destinations[0].exists())
             self.assertTrue((root / "private.key").exists())
 
-    def test_ci_contract_is_static_only(self) -> None:
-        """Keep one short-lived, read-only job without test or runtime dependencies."""
+    def test_ci_contract(self) -> None:
+        """Keep static checks isolated and require a pinned offline candidate job."""
         path = check_static.ROOT / ".github/workflows/plugin-ci.yml"
         workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
-        self.assertEqual(set(workflow["jobs"]), {"static"})
+        self.assertEqual(set(workflow["jobs"]), {"static", "candidate"})
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(workflow["concurrency"]["cancel-in-progress"], "true")
         self.assertEqual(workflow["jobs"]["static"]["timeout-minutes"], "5")
@@ -128,6 +128,7 @@ class StaticChecksTests(unittest.TestCase):
             step.get("run", "") for step in workflow["jobs"]["static"]["steps"]
         )
         self.assertIn("scripts/check_static.py", commands)
+        self.assertIn("check_demo_network.py --source-only --strict", commands)
         for forbidden in (
             "cargo",
             "unittest",
@@ -140,6 +141,36 @@ class StaticChecksTests(unittest.TestCase):
         ):
             self.assertNotIn(forbidden, commands)
         self.assertFalse((path.parent / "plugin-live.yml").exists())
+        for job in workflow["jobs"].values():
+            self.assertNotIn("permissions", job)
+            for step in job["steps"]:
+                if "uses" in step:
+                    self.assertRegex(step["uses"], r"^[^@]+@[0-9a-f]{40}$")
+                if step.get("uses", "").startswith("actions/checkout@"):
+                    self.assertEqual(step["with"]["persist-credentials"], "false")
+        candidate = workflow["jobs"]["candidate"]
+        self.assertEqual(
+            candidate["env"]["RUNTIME_REV"],
+            "cc127a654747e5091766f3781ecdb2177af8756b",
+        )
+        runtime = [
+            step["with"]["ref"]
+            for step in candidate["steps"]
+            if step.get("with", {}).get("repository") == "transist-ai/transist"
+        ]
+        self.assertEqual(runtime, ["${{ env.RUNTIME_REV }}"])
+        commands = "\n".join(step.get("run", "") for step in candidate["steps"])
+        for required in (
+            "test_managed_connect.py",
+            "test_demo_network.py",
+            "test_public_release.py",
+            "cargo build --locked -p transist-cli --bin transist",
+            'check_demo_network.py --transist "$GITHUB_WORKSPACE/runtime/'
+            'target/debug/transist" --strict',
+        ):
+            self.assertIn(required, commands)
+        for forbidden in ("workflows run", "check_installed.py", "live.py", "e2e.py"):
+            self.assertNotIn(forbidden, commands)
 
 
 if __name__ == "__main__":

@@ -44,18 +44,20 @@ public issues or pull requests; follow [Security](SECURITY.md).
 - Use canonical runtime links rather than requiring a sibling developer checkout
   in public instructions. See [authoring](docs/authoring.md) for full conventions.
 
-## Static CI and local validation
+## CI and local validation
 
 Unset inherited `PYTHONPATH` for every Python validation command, including
 package-local examples: `env -u PYTHONPATH python3 ...`. Use the interpreter in
 the requirements-installed venv. `PYTHONNOUSERSITE=1` alone does not disable
 `PYTHONPATH`; verify imported module versions/locations when recording evidence.
 
-[CI](docs/ci.md) runs static checks only. With Python 3.11, Go 1.22.12,
-actionlint 1.7.12 and Gitleaks 8.30.0 available, run its exact gate locally:
+[CI](docs/ci.md) separates static checks from the [pinned #128 job](docs/ci.md#run-locally).
+The latter checks contracts, synthetic HTTPS and offline demo explanations.
+For the static job use Python 3.11, Go 1.22.12, actionlint 1.7.12 and Gitleaks 8.30.0:
 
 ```sh
 env -u PYTHONPATH python3 -m pip install -r tests/requirements.txt
+env -u PYTHONPATH python3 -B scripts/check_demo_network.py --source-only --strict
 env -u PYTHONPATH python3 -B scripts/check_static.py
 ```
 
@@ -116,7 +118,7 @@ Black and flake8 across all Git-listed Python source without
 blanket line-length suppression. Keep future changes focused and preserve that
 baseline rather than reformatting unrelated files in feature pull requests.
 
-For lifecycle validation with the [v0.2.0 baseline](docs/compatibility.md)
+For local lifecycle validation with the [#128 candidate](docs/compatibility.md#managed-https-candidate-128)
 in a fresh disposable standalone home (`DEMO_HOME`):
 
 ```sh
@@ -125,9 +127,10 @@ transist plugins inspect --home "$DEMO_HOME" <id>
 transist workflows check --home "$DEMO_HOME" --path plugins/<id>/workflow.yaml
 ```
 
-Then use the package guide to install its workflow, bind inputs, check installed
-readiness, authorize only exact missing authority, run, and inspect actual
-outputs. Use disposable homes and fixtures for deterministic checks.
+For managed demos, set `policy.profile: allowlist` and supply the intended
+inputs before checking source. [Review the exact grants](docs/compatibility.md#review-authority-before-use)
+and repeat the bound check before installation. Use disposable homes and
+fixtures. A successful explanation alone does not establish client readiness.
 
 Installed E2E runners are separate from the offline runner. Run them locally
 when applicable to the change:

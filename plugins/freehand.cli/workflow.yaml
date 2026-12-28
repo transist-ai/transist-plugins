@@ -1,8 +1,8 @@
 schema: transist.flow.v1
 id: freehand_cli_demo
-version: 0.1.1
+version: 0.1.2
 plugins:
-  freehand.cli: 0.1.1
+  freehand.cli: 0.1.2
 inputs:
   workspace:
     type: string
@@ -16,16 +16,15 @@ inputs:
 workspace:
   path: "{{inputs.workspace}}"
   access: read_only
-network:
-  mode: none
 steps:
   - id: ask
     uses: process:freehand.cli/exec_task
-    prompt: "{{inputs.prompt}}"
     network:
-      mode: allowlist
+      mode: managed
       allow_hosts: [api.openai.com]
       allow_ports: [443]
+      tls_required: true
+    prompt: "{{inputs.prompt}}"
     with:
       model: "{{inputs.model}}"
       secret_refs: [FREEHAND_API_KEY]

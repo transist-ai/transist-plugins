@@ -18,6 +18,9 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import managed_connect  # noqa: E402
+
 ACTION = "exec_task"
 PROVIDERS = ("openai-responses", "anthropic", "openai-chat")
 KEY = "FREEHAND_API_KEY"
@@ -235,14 +238,16 @@ def _run(
     key: str,
     tick: Callable[[], None],
     invoke_id: str,
+    proxy: dict[str, str],
 ) -> tuple[dict, str | None, int]:
     env = {
         name: os.environ[name] for name in ("PATH", "HOME", "FREEHAND_HOME", "TMPDIR")
     }
     env.update({"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1", KEY: key})
+    env.update(proxy)
     # Freehand preserves config across its own commands and filters the shell's
     # environment. This is not a security boundary against a hostile process.
-    config = {"shell_environment_policy": {"exclude": [KEY]}}
+    config = {"shell_environment_policy": {"exclude": [KEY, *proxy]}}
     (Path(env["FREEHAND_HOME"]) / "config.json").write_text(
         json.dumps(config), encoding="utf-8"
     )
@@ -335,9 +340,14 @@ def _terminal(request: dict, interrupted: Callable[[], bool]) -> dict:
             or any(c.isspace() or not c.isprintable() for c in key)
         ):
             raise ActionError("secret_resolution_error", "Freehand API key unavailable")
+        proxy = {}
+        network = (request.get("policy") or {}).get("network") or {}
+        if network.get("mode") == "managed":
+            managed_connect.validate(network)
+            proxy = {name: os.environ[name] for name in ("HTTPS_PROXY", "https_proxy")}
         try:
             event, version, code = _run(
-                command, task, paths, key, tick, request["invoke_id"]
+                command, task, paths, key, tick, request["invoke_id"], proxy
             )
         except (OSError, KeyError):
             raise ActionError(
@@ -371,6 +381,8 @@ def _terminal(request: dict, interrupted: Callable[[], bool]) -> dict:
             base64.b64encode(key.encode()).decode().rstrip("="),
             base64.urlsafe_b64encode(key.encode()).decode().rstrip("="),
         )
+        if proxy:
+            known += managed_connect.credentials()
         if any(
             value in text for text in (summary, model, str(version)) for value in known
         ):
@@ -443,7 +455,7 @@ def main() -> int:
             return 1
         _emit(
             "app.handshake.response.v1",
-            plugin={"id": "freehand.cli", "version": "0.1.1"},
+            plugin={"id": "freehand.cli", "version": "0.1.2"},
             adapter_kind="process",
             capabilities={
                 "actions": [ACTION],

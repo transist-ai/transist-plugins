@@ -1,8 +1,10 @@
 schema: transist.flow.v1
 id: shell_demo
-version: 0.1.0
+version: 0.1.1
 plugins:
   shell: 0.1.0
+network:
+  mode: none
 steps:
   - id: echo
     uses: process:shell/echo

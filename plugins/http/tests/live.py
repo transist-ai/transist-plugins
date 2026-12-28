@@ -7,8 +7,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def main():
     sys.stdout.write(
-        "manual check: install ./http, validate ./http/workflow.yaml, then exercise "
-        "a real allowlisted GET and a small checksum-verified download into run://...\n"
+        "Runtime #117 blocks the external process:http demo. "
+        "Use tests/e2e.py for the offline request and download fixture.\n"
     )
 
 

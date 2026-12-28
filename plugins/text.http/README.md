@@ -61,8 +61,8 @@ transist plugins list --home "$DEMO_HOME"
 transist plugins inspect --home "$DEMO_HOME" text.http
 transist workflows check --home "$DEMO_HOME" --path plugins/text.http/workflow.yaml
 transist workflows install --home "$DEMO_HOME" --path plugins/text.http/workflow.yaml --approve
-transist workflows check --home "$DEMO_HOME" --workflow text_http_demo@0.1.0
-transist workflows run text-http-demo --home "$DEMO_HOME" --workflow text_http_demo@0.1.0 --local-only
+transist workflows check --home "$DEMO_HOME" text_http_demo@0.1.0 --live
+transist workflows run text_http_demo@0.1.0 --home "$DEMO_HOME" --run-ref text-http-demo --local-only
 transist runs show --home "$DEMO_HOME" text-http-demo
 transist plugins uninstall --home "$DEMO_HOME" text.http --version 0.1.0
 ```

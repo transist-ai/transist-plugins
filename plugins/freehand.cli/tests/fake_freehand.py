@@ -27,6 +27,22 @@ def main() -> int:
     assert KEY not in (home / "config.json").read_text()
     task = sys.stdin.read()
     model = args[args.index("--model") + 1]
+    if model.startswith("managed-"):
+        proxy = os.environ["HTTPS_PROXY"]
+        assert proxy == os.environ["https_proxy"]
+        assert "NO_PROXY" not in os.environ
+        assert proxy not in (home / "config.json").read_text()
+        exclusions = json.loads((home / "config.json").read_text())[
+            "shell_environment_policy"
+        ]["exclude"]
+        assert set(exclusions) == {"FREEHAND_API_KEY", "HTTPS_PROXY", "https_proxy"}
+        if model == "managed-reflect":
+            emit(type="session", schema=1, version="0.1.3", path=str(home))
+            emit(type="result", status="done", summary=proxy, model=model)
+            return 0
+    else:
+        assert "HTTPS_PROXY" not in os.environ
+        assert "https_proxy" not in os.environ
     emit(type="session", schema=1, version="0.1.3", path=str(home))
     emit(type="model_call", turn=1)
     if model == "wait":

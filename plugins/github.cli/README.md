@@ -1,5 +1,10 @@
 # `github.cli`
 
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
+The demo targets public GitHub API only. An isolated `gh api` 2.86.0 probe
+confirmed CONNECT and SNI, not successful TLS or `gh pr list` acceptance.
+
 ## Managed file data (Transist v0.1.0)
 
 PR title/Jira/body inputs, `response_plan_file`, `state_file` and `output_file`
@@ -425,8 +430,7 @@ the full GitHub API surface.
 - authenticated GitHub CLI session for live operations
 - repository context for commands that omit `repo`
 - declare the target repository as the Transist workspace
-- installed `transist` binary from:
-  <https://github.com/transist-ai/transist/releases/tag/v0.1.0>
+- the [pinned #128 CLI](../../docs/ci.md#run-locally)
 
 ## Install
 
@@ -463,8 +467,6 @@ python3 ./plugins/github.cli/tests/live.py
 ## Demo Workflow
 
 ```bash
-transist workflows check --path ./plugins/github.cli/workflow.yaml
-transist workflows install --path ./plugins/github.cli/workflow.yaml
-transist workflows check --workflow github_cli_demo@0.1.0 --output readiness.json
-transist workflows run github-cli-demo --workflow github_cli_demo@0.1.0 --readiness-file readiness.json
+# Inspect github_cli_demo@0.2.0 without launching gh.
+transist workflows explain --home "$DEMO_HOME" --path ./plugins/github.cli/workflow.yaml --format json
 ```

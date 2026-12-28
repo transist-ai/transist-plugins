@@ -562,12 +562,13 @@ class NamespacePeerTests(unittest.TestCase):
             return  # Native libproc contract; Linux has subreaper ownership instead.
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
-            parent_ready, census_ready, spawned, proved, reaped = (
+            parent_ready, census_ready, spawned, child_ready, proved, reaped = (
                 root / name
                 for name in (
                     "parent-ready",
                     "census-ready",
                     "spawned",
+                    "child-ready",
                     "proved",
                     "reaped",
                 )
@@ -582,7 +583,11 @@ def wait(path):
         time.sleep(.001)
 Path({str(parent_ready)!r}).touch()
 wait(Path({str(census_ready)!r}))
-child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(8)'])
+child = subprocess.Popen([
+    sys.executable, '-c',
+    'import pathlib, sys, time; pathlib.Path(sys.argv[1]).touch(); time.sleep(8)',
+    {str(child_ready)!r},
+])
 Path({str(spawned)!r}).write_text(json.dumps(child.pid))
 wait(Path({str(proved)!r}))
 """
@@ -644,6 +649,13 @@ finally:
                 self.assertEqual(unique.unique, first.birth)
                 self.assertEqual(unique.original_parent_version, parent_unique.version)
                 writer = first
+                # The macOS Python launcher can exec again after Popen returns.
+                # Wait for the final interpreter before the orphan census so
+                # it and the subsequent assertion observe the same pid-version.
+                while not child_ready.exists():
+                    self.assertLess(time.monotonic(), end)
+                    time.sleep(0.001)
+                self.assertEqual(process_identity(pid), writer)
                 proved.touch()
                 self.assertEqual(parent.wait(timeout=2), 0)
                 reaped.touch()

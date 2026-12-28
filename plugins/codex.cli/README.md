@@ -157,7 +157,7 @@ and `reasoning_effort` inputs may be omitted: workflow-materialized `null`
 values leave the corresponding CLI flags unset. Explicit values still select
 the documented model and effort.
 
-Offline installed-demo regression (Transist v0.2.0, disposable homes, mocked
+Offline installed-demo regression (#128 candidate, disposable homes, mocked
 provider commands; also covers Copilot and OpenCode):
 
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).
@@ -168,6 +168,7 @@ python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py
 - Secrets: none declared by the plugin.
 - Filesystem: grant the declared workspace plus the run artifact/evidence paths used by the workflow.
 - External endpoints: none are fixed by this plugin. Allow the provider configured for Codex; OpenAI-backed setups commonly require `https://api.openai.com:443`.
+- The [#128 demo](../../docs/compatibility.md#managed-https-candidate-128) requires OpenAI-backed Codex using only `api.openai.com:443`. The CLI inherits the runtime proxy variables. Managed proxy and provider acceptance are unverified.
 
 ## Actions
 
@@ -319,10 +320,7 @@ summarization step uses `reasoning_effort: low`.
 
 - `codex` available in `PATH`
 - authenticated Codex session or other configured provider
-- installed `transist` binary from the main repo:
-  [transist-ai/transist](https://github.com/transist-ai/transist)
-- released binary downloads:
-  [v0.1.0 release](https://github.com/transist-ai/transist/releases/tag/v0.1.0)
+- the [pinned #128 CLI](../../docs/ci.md#run-locally)
 
 ## Install
 
@@ -356,8 +354,6 @@ python3 ./plugins/codex.cli/tests/live.py
 ## Demo Workflow
 
 ```bash
-transist workflows check --path ./plugins/codex.cli/workflow.yaml
-transist workflows install --path ./plugins/codex.cli/workflow.yaml
-transist workflows check --workflow codex_cli_demo@0.1.0 --inputs-file <inputs-file> --output readiness.json
-transist workflows run codex-cli-demo --workflow codex_cli_demo@0.1.0 --inputs-file <inputs-file> --readiness-file readiness.json
+# Inspect codex_cli_demo@0.2.0 without launching Codex.
+transist workflows explain --home "$DEMO_HOME" --path ./plugins/codex.cli/workflow.yaml --format json
 ```

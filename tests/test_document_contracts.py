@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 import io
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -246,6 +247,7 @@ class DocumentContractTests(unittest.TestCase):
         """Two relocated manifests retain bytes without staging paths."""
         with fixture("jira.rest") as (plugin, request, workspace, staging):
             request["action"] = "download_attachments"
+            url = "https://example.test/jira/rest/api/3/attachment/content/10000"
             issue = staging / "issue.json"
             # Duplicate filenames and a path-shaped provider id cannot escape output.
             issue.write_text(
@@ -256,7 +258,7 @@ class DocumentContractTests(unittest.TestCase):
                                 "id": "../../provider",
                                 "filename": "same.txt",
                                 "mime_type": "text/plain",
-                                "content_url": "https://example.test/file",
+                                "content_url": url,
                                 "size": 4,
                             }
                         ]
@@ -278,18 +280,24 @@ class DocumentContractTests(unittest.TestCase):
                     plugin.urllib.request,
                     "urlopen",
                     side_effect=lambda _r: io.BytesIO(b"a\x00\xffb"),
-                ), mock.patch.object(
+                ) as opened, mock.patch.object(
                     plugin, "fetch_to_file", wraps=plugin.fetch_to_file
                 ) as download:
                     result = plugin.handle_request(request)
                 self.assertEqual(result["status"], "success", result)
                 self.assertEqual(download.call_count, 2)
-                self.assertTrue(
-                    all(
-                        call.args[-1] == plugin.DEFAULT_MAX_BYTES
-                        for call in download.call_args_list
-                    )
+                self.assertEqual(
+                    [call.args[0].full_url for call in opened.call_args_list],
+                    [url, url],
                 )
+                signature = inspect.signature(plugin.fetch_to_file)
+                for call in download.call_args_list:
+                    bound = signature.bind(*call.args, **call.kwargs)
+                    bound.apply_defaults()
+                    self.assertEqual(
+                        bound.arguments["max_bytes"], plugin.DEFAULT_MAX_BYTES
+                    )
+                    self.assertIsNone(bound.arguments["network"])
                 moved = workspace / ("relocated" + str(index))
                 shutil.move(tree, moved)
                 manifest = json.loads((moved / "custom.json").read_text())

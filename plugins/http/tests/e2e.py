@@ -12,6 +12,7 @@ import tempfile
 import threading
 import time
 import unittest
+from contextlib import ExitStack
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -22,6 +23,7 @@ from installed_fixture import (  # noqa: E402
     runtime_binary,
     fixture_base,
     json_args,
+    loopback_peer,
 )  # noqa: E402
 
 DATA = bytes(range(256)) * 2048  # Binary and larger than the inline APP hint limit.
@@ -32,6 +34,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         """Return a bounded binary body or JSON response for request coverage."""
+        self.server.requests.append(self.path)
+        if self.path.startswith("/redirect/"):
+            self.send_response(307)
+            self.send_header("Location", self.path.removeprefix("/redirect"))
+            self.end_headers()
+            return
         data = DATA if self.path == "/binary" else b'{"ok":true}'
         self.send_response(200)
         self.send_header(
@@ -54,12 +62,8 @@ class InstalledWorkflowTests(unittest.TestCase):
     """Prove workspace bytes and promoted metadata survive staging cleanup."""
 
     def test_binary_download(self) -> None:
-        """Install, check and execute both HTTP actions with a 0.1.0 CLI."""
+        """Install, check and execute both actions against one loopback peer."""
         binary = runtime_binary()
-        self.assertIsNotNone(
-            binary,
-            "Install Transist 0.1.0 on PATH or set TRANSIST_BIN to its executable",
-        )
         version = subprocess.run(
             [binary, "--version"], capture_output=True, text=True, timeout=10
         )
@@ -67,7 +71,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         self.assertEqual(version.stdout.strip(), "transist 0.2.0")
         with tempfile.TemporaryDirectory(
             prefix="http-e2e-", dir=fixture_base()
-        ) as temp:
+        ) as temp, ExitStack() as stack:
             root = pathlib.Path(temp).resolve()
             home, workspace = root / "home", root / "workspace"
             workspace.mkdir()
@@ -76,14 +80,26 @@ class InstalledWorkflowTests(unittest.TestCase):
             env = os.environ.copy()
             env.pop("TRANSIST_HOME", None)
             env.pop("TRANSIST_TRUSTED_EXECUTION", None)
+            env.pop("HTTP_ALLOW_ANY", None)
+            server = stack.enter_context(
+                http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            )
+            server.requests = []
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            stack.callback(thread.join, 2)
+            stack.callback(server.shutdown)
+            transport = stack.enter_context(loopback_peer(server, workspace, home))
 
             def cli(*args: str) -> str:
                 """Execute a bounded CLI command against the disposable home."""
                 command = [binary, "--home", str(home), *json_args(args)]
-                result = subprocess.run(
+                launch = args[:2] == ("workflows", "run")
+                execute = transport.run if launch else subprocess.run
+                result = execute(
                     command,
                     cwd=workspace,
-                    env=env,
+                    env=transport.environment(env) if launch else env,
                     capture_output=True,
                     text=True,
                     timeout=60,
@@ -95,21 +111,18 @@ class InstalledWorkflowTests(unittest.TestCase):
 
             cli("home", "init", "--mode", "standalone")
             cli("plugins", "install", "--path", str(ROOT / "plugin.yaml"))
-            self.assertIn("0.1.0", cli("plugins", "inspect", "http"))
-            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
+            self.assertIn("0.2.0", cli("plugins", "inspect", "http"))
             try:
                 origin = f"http://127.0.0.1:{server.server_port}"
                 digest = hashlib.sha256(DATA).hexdigest()
                 flow = {
                     "schema": "transist.flow.v1",
                     "id": "http_binary_regression",
-                    "version": "0.1.0",
-                    "plugins": {"http": "0.1.0"},
+                    "version": "0.1.1",
+                    "plugins": {"http": "0.2.0"},
                     "workspace": {"path": str(workspace), "access": "full"},
                     "network": {
-                        "mode": "allowlist",
+                        "mode": "loopback",
                         "allow_hosts": ["127.0.0.1"],
                         "allow_ports": [server.server_port],
                         "tls_required": False,
@@ -118,13 +131,13 @@ class InstalledWorkflowTests(unittest.TestCase):
                         {
                             "id": "fetch",
                             "uses": "process:http/request",
-                            "with": {"url": origin + "/json"},
+                            "with": {"url": origin + "/redirect/json"},
                         },
                         {
                             "id": "download",
                             "uses": "process:http/download",
                             "with": {
-                                "url": origin + "/binary",
+                                "url": origin + "/redirect/binary",
                                 "dest": "downloads/body.bin",
                                 "sha256": digest,
                             },
@@ -138,7 +151,7 @@ class InstalledWorkflowTests(unittest.TestCase):
                     cli(
                         "workflows",
                         "check",
-                        "http_binary_regression@0.1.0",
+                        "http_binary_regression@0.1.1",
                         "--live",
                     )
                 )
@@ -146,7 +159,7 @@ class InstalledWorkflowTests(unittest.TestCase):
                 cli(
                     "workflows",
                     "run",
-                    "http_binary_regression@0.1.0",
+                    "http_binary_regression@0.1.1",
                     "--run-ref",
                     "http-binary",
                 )
@@ -158,6 +171,14 @@ class InstalledWorkflowTests(unittest.TestCase):
                     time.sleep(0.05)
                 self.assertEqual(
                     report["status"], "success", json.dumps(report, indent=2)
+                )
+                self.assertEqual(
+                    server.requests,
+                    ["/redirect/json", "/json", "/redirect/binary", "/binary"],
+                )
+                self.assertEqual(
+                    report["steps"]["fetch"]["last_result"]["output"]["json"],
+                    {"ok": True},
                 )
                 saved = workspace / "downloads/body.bin"
                 self.assertEqual(saved.read_bytes(), DATA)
@@ -174,9 +195,6 @@ class InstalledWorkflowTests(unittest.TestCase):
                 )
             finally:
                 settle_runs(home, cli)
-                server.shutdown()
-                server.server_close()
-                thread.join(timeout=2)
 
 
 if __name__ == "__main__":

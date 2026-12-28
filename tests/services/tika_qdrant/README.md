@@ -11,8 +11,8 @@ contract. `/app/handshake` and `/app/health` return a public fixture identity.
 
 - Docker daemon on **Linux aarch64**, with sufficient memory for Tika and ONNX.
 - `docker-compose` executable (the `docker compose` subcommand is not used).
-- Python 3.11 on the host and verified public `transist` / `transist-admin` **0.1.0**
-  executables on `PATH`.
+- Python 3.11 on the host and matching [#128 candidate](../../../docs/ci.md#run-locally)
+  `transist` and `transist-admin` executables on `PATH`. Both report `0.2.0`.
 - Network access during image/dependency builds and model provisioning only.
   Provisioning fetches six model assets from the pinned Hugging Face revision,
   checking every SHA-256 against `model.lock.json`. The source lock stores explicit
@@ -139,6 +139,6 @@ HTTPS on the frontend is published to host loopback. The frontend additionally
 uses a bridge network for local daemon port publication (Colima/Desktop). See
 [the package guide](../../../plugins/tika.http/README.md) for invocation and cleanup, and
 [E2E validation](../../../plugins/tika.http/E2E_VALIDATION.md) for historical development results and
-runtime blockers. The current target is Transist v0.2.0, which supports the opt-in
+runtime blockers. This fixture uses the v0.2.0 contract for the opt-in
 `action_data_v1` projection. Version strings alone do not verify artifact identity;
 the current both-platform gate is [recorded separately](../../../docs/validation.md).
