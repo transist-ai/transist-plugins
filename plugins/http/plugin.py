@@ -6,12 +6,17 @@ import http.client
 import ipaddress
 import json
 import os
+import re
+from contextlib import AbstractContextManager, nullcontext
 import signal
 import socket
 import ssl
 import sys
 import tempfile
 import urllib.parse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import managed_connect  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 ALLOWED_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}
@@ -198,6 +203,19 @@ def validate_url(parsed):
         raise ValidationError("url contains control characters")
 
 
+def _parse_url(url: str) -> urllib.parse.SplitResult:
+    if any(ord(char) < 32 for char in url):
+        raise ValidationError("url contains control characters")
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        validate_url(parsed)
+        if parsed.port == 0:
+            raise ValidationError("url port must be positive")
+        return parsed
+    except ValueError as error:
+        raise ValidationError("invalid URL authority") from error
+
+
 def is_blocked_ip(ip_text):
     ip = ipaddress.ip_address(ip_text)
     if ip_text in METADATA_IPS:
@@ -223,8 +241,7 @@ def validate_request_input(input_payload):
     url = str(input_payload.get("url") or "").strip()
     if not url:
         raise ValidationError("url is required")
-    parsed = urllib.parse.urlsplit(url)
-    validate_url(parsed)
+    parsed = _parse_url(url)
     if (
         input_payload.get("json") is not None
         and input_payload.get("body_text") is not None
@@ -316,8 +333,7 @@ def validate_download_input(request):
     url = str(input_payload.get("url") or "").strip()
     if not url:
         raise ValidationError("url is required")
-    parsed = urllib.parse.urlsplit(url)
-    validate_url(parsed)
+    parsed = _parse_url(url)
     headers = input_payload.get("headers") or {}
     if not isinstance(headers, dict):
         raise ValidationError("headers must be an object")
@@ -361,13 +377,55 @@ def validate_download_input(request):
         "timeout_ms": timeout_ms,
         "max_bytes": max_bytes,
         "sha256": expected_sha,
-        "dest_path": resolve_download_dest(request, input_payload.get("dest")),
+        "dest": input_payload.get("dest"),
     }
+
+
+def _loopback_ip(value: object) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    message = "loopback requires a literal loopback IP"
+    if not isinstance(value, str) or "%" in value:
+        raise HttpError("transport_error", message)
+    try:
+        address = ipaddress.ip_address(value)
+    except ValueError:
+        raise HttpError("transport_error", message) from None
+    if not address.is_loopback or (address.version == 6 and int(address) != 1):
+        raise HttpError("transport_error", message)
+    return address
+
+
+def _check_loopback(policy: dict, url: urllib.parse.SplitResult) -> None:
+    address = _loopback_ip(url.hostname)
+    authority = f"[{url.hostname}]" if address.version == 6 else url.hostname
+    if url.port is not None:
+        authority += f":{url.port}"
+    if url.netloc.lower() != authority:
+        raise ValidationError("invalid loopback authority")
+    hosts, ports = policy.get("allow_hosts"), policy.get("allow_ports")
+    if not isinstance(hosts, list) or not hosts:
+        raise ValidationError("loopback requires explicit allow_hosts")
+    if address not in {_loopback_ip(host) for host in hosts}:
+        raise ValidationError("loopback IP is not listed")
+    if (
+        not isinstance(ports, list)
+        or any(type(port) is not int or not 1 <= port <= 65535 for port in ports)
+        or port_for_scheme(url) not in ports
+    ):
+        raise ValidationError("loopback requires exact allow_ports")
+    tls = policy.get("tls_required", False)
+    if type(tls) is not bool or (tls and url.scheme != "https"):
+        raise ValidationError("invalid loopback TLS policy or scheme")
+    redirects = policy.get("max_redirects", 0)
+    if type(redirects) is not int or not 0 <= redirects <= DEFAULT_MAX_REDIRECTS:
+        raise ValidationError("invalid loopback redirect limit")
 
 
 def enforce_network_policy(request, parsed_url):
     policy = parse_network_policy(request)
     mode = str(policy.get("mode") or "").strip().lower()
+    if mode == "managed":
+        managed_connect.validate(policy, parsed_url)
+        return policy
     host = canonical_host(parsed_url.hostname)
     port = port_for_scheme(parsed_url)
     if not mode or mode == "any":
@@ -376,7 +434,10 @@ def enforce_network_policy(request, parsed_url):
         raise ValidationError(
             "external egress requires policy.network.mode=allowlist or HTTP_ALLOW_ANY=1"
         )
-    if mode in {"none", "loopback"}:
+    if mode == "loopback":
+        _check_loopback(policy, parsed_url)
+        return {**policy, "mode": mode}
+    if mode == "none":
         raise HttpError(
             "transport_error", f"network policy mode {mode} blocks external egress"
         )
@@ -411,8 +472,16 @@ def validate_resolved_addresses(parsed_url, policy):
         for item in policy.get("allow_hosts") or []
         if canonical_host(item)
     }
+    loopback = policy.get("mode") == "loopback"
+    if loopback:
+        _check_loopback(policy, parsed_url)
     try:
-        records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        records = socket.getaddrinfo(
+            host,
+            port,
+            type=socket.SOCK_STREAM,
+            flags=socket.AI_NUMERICHOST if loopback else 0,
+        )
     except socket.gaierror as err:
         raise HttpError("transport_error", str(err)) from err
 
@@ -420,12 +489,25 @@ def validate_resolved_addresses(parsed_url, policy):
     seen = set()
     for family, socktype, proto, _, sockaddr in records:
         ip_text = sockaddr[0]
+        # Validate before deduplication: the socket uses the full returned address.
+        if loopback:
+            address = _loopback_ip(ip_text)
+            expected_family = (
+                socket.AF_INET6 if address.version == 6 else socket.AF_INET
+            )
+            if (
+                address != ipaddress.ip_address(host)
+                or family != expected_family
+                or sockaddr[1] != port
+                or any(sockaddr[2:])
+            ):
+                raise ValidationError("resolved loopback endpoint changed")
         if ip_text in seen:
             continue
         seen.add(ip_text)
         if ip_text in METADATA_IPS:
             raise ValidationError(f"resolved IP {ip_text} is blocked")
-        if is_blocked_ip(ip_text) and ip_text not in allowed_hosts:
+        if not loopback and is_blocked_ip(ip_text) and ip_text not in allowed_hosts:
             raise ValidationError(f"resolved IP {ip_text} is blocked for host {host}")
         validated.append(
             {
@@ -493,6 +575,8 @@ def build_request_target(parsed_url, query):
 
 def host_header_value(parsed_url):
     host = parsed_url.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"
     port = port_for_scheme(parsed_url)
     if (parsed_url.scheme == "https" and port == 443) or (
         parsed_url.scheme == "http" and port == 80
@@ -530,7 +614,25 @@ class PinnedHTTPSConnection(http.client.HTTPSConnection):
 
 def open_http_exchange(parsed_url, input_payload, policy, body, request_headers):
     global ACTIVE_CONNECTION
-    validated_addresses = validate_resolved_addresses(parsed_url, policy)
+    if policy.get("mode") == "loopback" and any(
+        name.strip().lower() == "host" or "\r" in value or "\n" in value
+        for name, value in request_headers.items()
+    ):
+        raise ValidationError("invalid loopback request headers")
+    managed = policy.get("mode") == "managed"
+    if managed and any(
+        not re.fullmatch(r"[a-zA-Z0-9!#$%&'*+.^_`|~-]+", name)
+        or name.lower()
+        in {"host", "content-length", "transfer-encoding", "connection", "upgrade"}
+        or name.lower().startswith("proxy-")
+        or not value.isascii()
+        or not value.isprintable()
+        for name, value in request_headers.items()
+    ):
+        raise ValidationError("invalid managed request headers")
+    validated_addresses = (
+        [None] if managed else validate_resolved_addresses(parsed_url, policy)
+    )
     encoded_url, target = build_request_target(parsed_url, input_payload["query"])
     errors = []
     for address in validated_addresses:
@@ -538,7 +640,11 @@ def open_http_exchange(parsed_url, input_payload, policy, body, request_headers)
         opened = False
         try:
             timeout_seconds = input_payload["timeout_ms"] / 1000.0
-            if parsed_url.scheme == "https":
+            if managed:
+                connection = managed_connect.Connection(
+                    policy, parsed_url, timeout_seconds
+                )
+            elif parsed_url.scheme == "https":
                 connection = PinnedHTTPSConnection(
                     host=parsed_url.hostname,
                     port=port_for_scheme(parsed_url),
@@ -592,6 +698,8 @@ def open_http_exchange(parsed_url, input_payload, policy, body, request_headers)
                 except OSError:
                     pass
     ACTIVE_CONNECTION = None
+    if managed:
+        raise HttpError("transport_error", "managed HTTPS request failed")
     if errors:
         raise HttpError("transport_error", errors[0])
     raise HttpError("transport_error", "request could not establish a connection")
@@ -658,6 +766,8 @@ def perform_single_http_request(
         response_body, truncated = read_response_body(
             response, input_payload["max_response_bytes"]
         )
+        if policy.get("mode") == "managed" and not truncated and response.length:
+            raise HttpError("transport_error", "incomplete managed response")
         normalized_headers = normalize_response_headers(response.headers)
         return {
             "status_code": int(response.status),
@@ -677,6 +787,24 @@ def perform_single_http_request(
                 pass
 
 
+def _redirect(
+    request: dict, current: urllib.parse.SplitResult, encoded_url: str, location: str
+) -> urllib.parse.SplitResult:
+    try:
+        target = _parse_url(urllib.parse.urljoin(encoded_url, location))
+    except ValueError as error:
+        raise ValidationError("invalid redirect") from error
+    policy = enforce_network_policy(request, target)
+    # Both actions reuse headers, so never forward them to a second local origin.
+    if policy.get("mode") == "loopback" and (
+        target.scheme != current.scheme
+        or target.hostname != current.hostname
+        or port_for_scheme(target) != port_for_scheme(current)
+    ):
+        raise ValidationError("cross-origin loopback redirect denied")
+    return target
+
+
 def perform_http_request(input_payload, request):
     parsed_url = input_payload["parsed_url"]
     policy = enforce_network_policy(request, parsed_url)
@@ -688,7 +816,11 @@ def perform_http_request(input_payload, request):
     request_headers = build_headers(
         input_payload["headers"], input_payload["secret_headers"], input_payload
     )
-    redirect_limit = int(policy.get("max_redirects") or DEFAULT_MAX_REDIRECTS)
+    redirect_limit = (
+        0
+        if policy.get("mode") == "managed"
+        else int(policy.get("max_redirects") or DEFAULT_MAX_REDIRECTS)
+    )
     redirect_count = 0
     while True:
         response = perform_single_http_request(
@@ -701,10 +833,7 @@ def perform_http_request(input_payload, request):
         if redirect_count >= redirect_limit:
             raise ValidationError(f"redirect limit exceeded ({redirect_limit})")
         redirect_count += 1
-        next_url = urllib.parse.urljoin(response["url_final"], location)
-        parsed_url = urllib.parse.urlsplit(next_url)
-        validate_url(parsed_url)
-        enforce_network_policy(request, parsed_url)
+        parsed_url = _redirect(request, parsed_url, response["url_final"], location)
         if status_code in {301, 302, 303} and input_payload["method"] not in {
             "GET",
             "HEAD",
@@ -716,7 +845,12 @@ def perform_http_request(input_payload, request):
 
 def handle_request_action(request):
     validated = validate_request_input(request.get("input") or {})
-    response = perform_http_request(validated, request)
+    with _budget(request, validated):
+        response = perform_http_request(validated, request)
+        guard = _guard(request)
+        if guard:
+            guard.check(str(response["headers"]).encode())
+            guard.check(response["body"])
     status_code = response["status_code"]
     if status_code in {401, 403}:
         raise HttpError("auth_error", f"request failed with status {status_code}")
@@ -735,10 +869,24 @@ def handle_request_action(request):
     return output
 
 
+def _guard(request: dict) -> managed_connect.ResponseGuard | None:
+    if parse_network_policy(request).get("mode") != "managed":
+        return None
+    return managed_connect.ResponseGuard(
+        *(
+            os.environ[item["secret"]]
+            for item in request["input"].get("secret_headers") or []
+        )
+    )
+
+
 def stream_download_response(request, response, output_path, max_bytes, expected_sha):
     global CURRENT_TEMP_PATH
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     checksum = hashlib.sha256()
+    guard = _guard(request)
+    if guard:
+        guard.check(str(response.headers).encode())
     total_bytes = 0
     temp_fd, temp_path = tempfile.mkstemp(
         prefix=".http-download-", dir=os.path.dirname(output_path)
@@ -751,7 +899,13 @@ def stream_download_response(request, response, output_path, max_bytes, expected
                     raise HttpError("cancelled", "request cancelled by SIGTERM")
                 chunk = response.read(READ_CHUNK_SIZE)
                 if not chunk:
+                    if guard and response.length:
+                        raise HttpError(
+                            "transport_error", "incomplete managed download"
+                        )
                     break
+                if guard:
+                    guard.check(chunk)
                 total_bytes += len(chunk)
                 if total_bytes > max_bytes:
                     raise ValidationError(
@@ -778,10 +932,15 @@ def stream_download_response(request, response, output_path, max_bytes, expected
 def perform_download(input_payload, request):
     parsed_url = input_payload["parsed_url"]
     policy = enforce_network_policy(request, parsed_url)
+    dest_path = resolve_download_dest(request, input_payload["dest"])
     request_headers = build_headers(
         input_payload["headers"], input_payload["secret_headers"], input_payload
     )
-    redirect_limit = int(policy.get("max_redirects") or DEFAULT_MAX_REDIRECTS)
+    redirect_limit = (
+        0
+        if policy.get("mode") == "managed"
+        else int(policy.get("max_redirects") or DEFAULT_MAX_REDIRECTS)
+    )
     redirect_count = 0
     while True:
         connection = None
@@ -800,10 +959,7 @@ def perform_download(input_payload, request):
                 if redirect_count >= redirect_limit:
                     raise ValidationError(f"redirect limit exceeded ({redirect_limit})")
                 redirect_count += 1
-                next_url = urllib.parse.urljoin(encoded_url, location)
-                parsed_url = urllib.parse.urlsplit(next_url)
-                validate_url(parsed_url)
-                enforce_network_policy(request, parsed_url)
+                parsed_url = _redirect(request, parsed_url, encoded_url, location)
                 continue
             if status_code in {401, 403}:
                 raise HttpError(
@@ -818,12 +974,12 @@ def perform_download(input_payload, request):
             bytes_written, digest = stream_download_response(
                 request,
                 response,
-                input_payload["dest_path"],
+                dest_path,
                 input_payload["max_bytes"],
                 input_payload["sha256"],
             )
             return {
-                "path": input_payload["dest_path"],
+                "path": dest_path,
                 "bytes": bytes_written,
                 "content_type": headers.get("content-type", "application/octet-stream"),
                 "sha256": digest,
@@ -847,9 +1003,16 @@ def handle_download_action(request: dict) -> tuple[dict, list]:
     cleanup, whereas run:// outputs are deliberately scratch-only.
     """
     validated = validate_download_input(request)
-    output = perform_download(validated, request)
+    with _budget(request, validated):
+        output = perform_download(validated, request)
     hints = [artifact_hint("download.json", json.dumps(output, sort_keys=True))]
     return output, hints
+
+
+def _budget(request: dict, validated: dict) -> AbstractContextManager:
+    if parse_network_policy(request).get("mode") == "managed":
+        return managed_connect.budget(request, validated["timeout_ms"])
+    return nullcontext()
 
 
 def main():
@@ -906,7 +1069,7 @@ def main():
             )
         )
         return 0
-    except ValidationError as err:
+    except (ValidationError, managed_connect.Denied) as err:
         emit(
             result_frame(
                 request, "failed", error=canonical_error("validation_error", str(err))
@@ -926,6 +1089,15 @@ def main():
                 request,
                 "failed",
                 error=canonical_error("timeout_error", "request timed out"),
+            )
+        )
+        return 0
+    except (http.client.HTTPException, ValueError):
+        emit(
+            result_frame(
+                request,
+                "failed",
+                error=canonical_error("transport_error", "invalid HTTP exchange"),
             )
         )
         return 0

@@ -1,5 +1,13 @@
 # `cursor.cli`
 
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
+**Blocked client:** Cursor Agent `2026.12.10-878bda3` sent authenticated
+`CONNECT api2.cursor.sh:443 HTTP/1.1` with `Host: api2.cursor.sh` instead
+of `Host: api2.cursor.sh:443` on macOS, with `NODE_USE_ENV_PROXY=0` and `1`.
+Runtime #128 rejects it. Use a client that sends the complete matching
+authority. The restricted demo deliberately fails closed on this build.
+
 Package version: `0.1.1`.
 
 Both task actions accept `prompt_transport: stdin` to send the composed prompt
@@ -330,10 +338,7 @@ as `--yolo`) auto-approves non-denied tool calls. The plugin defaults `force` to
 - `agent` or `cursor-agent` available in `PATH`, or `CURSOR_AGENT_PATH` set
 - for `exec_task`, a `CURSOR_API_KEY` available through the runtime secret store and permitted for process delivery
 - for `exec_task_cli`, a working Cursor CLI login reachable under the exact approved governed filesystem policy
-- installed `transist` binary from the main repo:
-  [transist-ai/transist](https://github.com/transist-ai/transist)
-- released binary downloads:
-  [v0.1.0 release](https://github.com/transist-ai/transist/releases/tag/v0.1.0)
+- the [pinned #128 CLI](../../docs/ci.md#run-locally) and a compliant client
 
 ## Runtime-Owned Invocation Environment
 
@@ -402,7 +407,8 @@ python3 -B plugins/cursor.cli/tests/e2e_lifecycle.py \
 ```
 
 `--transist` is required (`TRANSIST_BIN` is also accepted); a missing binary is
-a failure, with no PATH lookup or fallback. Both binaries must advertise 0.1.0.
+a failure, with no PATH lookup or fallback. The harness checks `0.2.0`;
+verify the candidate revision separately.
 `--candidate-lifecycle` explicitly selects the Step-1 post-terminal contract;
 version strings never select behavior. The optional baseline runs independently
 in fresh homes and expects the old generic lingering-boundary timeout/exit 124.
@@ -497,8 +503,6 @@ python3 ./plugins/cursor.cli/tests/live.py
 ## Demo Workflow
 
 ```bash
-transist workflows check --path ./plugins/cursor.cli/workflow.yaml
-transist workflows install --path ./plugins/cursor.cli/workflow.yaml
-transist workflows check --workflow cursor_cli_demo@0.1.1 --inputs-file <inputs-file> --output readiness.json
-transist workflows run cursor-cli-demo --workflow cursor_cli_demo@0.1.1 --inputs-file <inputs-file> --readiness-file readiness.json
+# Policy inspection only: cursor_cli_demo@0.2.0 requires a compliant client.
+transist workflows explain --home "$DEMO_HOME" --path ./plugins/cursor.cli/workflow.yaml --format json
 ```

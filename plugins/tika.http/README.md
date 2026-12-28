@@ -5,12 +5,12 @@ Both actions are external, including Docker deployments. The client supplies
 bytes; no document paths, URLs, workspace access, local documents or caches are
 supported. Runtime input/output persistence still applies.
 
-## Required runtime release
+## Runtime requirements
 
-Use verified **Transist/admin v0.2.0** with per-action
-`bindings.input_projection: action_data_v1`. A version string alone does not
-verify artifact identity. Earlier development-build blockers are historical;
-the current public-runtime both-platform gate is [recorded separately](../../docs/validation.md).
+This HTTP adapter example uses the v0.2.0 per-action contract
+`bindings.input_projection: action_data_v1`. It uses an HTTP allowlist,
+not a managed process tunnel. Use [the pinned #128 candidate](../../docs/ci.md#run-locally)
+for catalog checks. The [native acceptance gate](../../docs/validation.md) is pending.
 
 Both actions opt in. The runtime removes only top-level `secret_refs` from the
 cloned action input before static/live schema validation and HTTP APP transport.
@@ -152,7 +152,7 @@ prefix. Configure a deployment endpoint and matching workflow network authority
 before installing/launching. Historical installed standalone and fixture-signed
 governed E2E acceptance passed with the development projection-supporting build.
 See [historical E2E validation](E2E_VALIDATION.md) for its exact build hashes,
-commands and results; these do not establish public runtime v0.1.0 acceptance
+commands and results; these do not establish current catalog acceptance
 or publisher signing.
 
 Run only this package's tests (no root suite or E2E):
@@ -170,7 +170,7 @@ See [historical validation](VALIDATION.md) for its commands, environment and res
 ### Installed real-service E2E (Step 3)
 
 From the repository root, with a local Docker daemon (native Linux, Colima or Docker Desktop),
-`docker-compose`, Python 3.11, and verified Transist/admin v0.2.0:
+`docker-compose`, Python 3.11, and matching #128 CLI and admin builds:
 
 ```sh
 TRANSIST_BIN="$TRANSIST_TOOLS_DIR/transist" \

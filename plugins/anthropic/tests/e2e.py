@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Real loopback HTTP, installed workflows, trust lifecycle and secret confinement.
 
-Requires Transist/admin 0.1.0 and a working platform sandbox; never skips.
-All disposable homes, workflow packages, signing keys and provider state use /tmp.
+Requires matching #128 CLI/admin builds and a working platform sandbox; never skips.
+Disposable fixtures use TRANSIST_FIXTURE_BASE.
 """
 
 import base64
@@ -22,6 +22,8 @@ import tempfile
 import threading
 import time
 import unittest
+import yaml
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,6 +39,7 @@ from installed_fixture import (  # noqa: E402
     settle_runs,
     runtime_binary,
     fixture_base,
+    loopback_peer,
 )  # noqa: E402
 
 CANARY = "???~~~anthropic-e2e-private-canary-xy"
@@ -225,8 +228,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         self.thread.start()
         self.origin = f"http://127.0.0.1:{self.server.server_port}"
         self.network = {
-            # loopback is namespace-local; the fake server is in the host namespace.
-            "mode": "allowlist",
+            "mode": "loopback",
             "allow_hosts": ["127.0.0.1"],
             "allow_ports": [self.server.server_port],
             "tls_required": False,
@@ -244,6 +246,8 @@ class InstalledWorkflowTests(unittest.TestCase):
         self.init_home(self.home, "standalone")
         self.cli(self.home, "plugins", "install", "--path", str(ROOT / "plugin.yaml"))
         self.inspect_plugin(self.home)
+        # LIFO: settle runs, close the peer, then stop the host listener.
+        self.peers = self.enterContext(ExitStack())
         self.addCleanup(self.settle_homes)
 
     def settle_homes(self) -> None:
@@ -267,10 +271,15 @@ class InstalledWorkflowTests(unittest.TestCase):
 
     def command(self, *args: str, ok: bool = True) -> subprocess.CompletedProcess[str]:
         """Run a bounded tool command and scan output before displaying diagnostics."""
-        result = subprocess.run(
-            args,
+        execute = subprocess.run
+        env = self.env
+        if args[3:5] == ("workflows", "run"):
+            execute = self.transport.run
+            env = self.transport.environment(env)
+        result = execute(
+            list(args),
             cwd=self.workspace,
-            env=self.env,
+            env=env,
             capture_output=True,
             text=True,
             timeout=60,
@@ -302,7 +311,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         """Verify listing/inspection identity and the installed selected file set."""
         listing = self.cli(home, "plugins", "list").stdout
         self.assertIn("anthropic", listing)
-        self.assertIn("0.1.1", listing)
+        self.assertIn("0.2.0", listing)
         inspection = self.cli(home, "plugins", "inspect", "anthropic").stdout
         self.assertIn("chat_complete", inspection)
         manifests = list((home / "plugins").rglob("plugin.yaml"))
@@ -317,6 +326,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             {
                 "plugin.yaml",
                 "plugin.py",
+                "managed_connect.py",
                 "schemas/chat_complete.input.schema.json",
                 "schemas/chat_complete.output.schema.json",
             }.issubset(selected)
@@ -335,7 +345,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         path = self.source / f"{name}.yaml"
         path.write_text(
             f"schema: transist.flow.v1\nid: {name}\nversion: 0.1.0\n"
-            'plugins: {anthropic: "0.1.1"}\nnetwork: {mode: none}\n'
+            'plugins: {anthropic: "0.2.0"}\nnetwork: {mode: none}\n'
             + "steps: "
             + json.dumps(
                 [
@@ -389,8 +399,15 @@ class InstalledWorkflowTests(unittest.TestCase):
         name: str,
         error: str | None = None,
         trusted: bool = False,
+        expect_call: bool = True,
     ) -> dict:
         """Start a run and poll inspection to the exact expected terminal state."""
+        if not hasattr(self, "transport"):
+            self.transport = self.peers.enter_context(
+                loopback_peer(
+                    self.server, self.workspace, home, expect_call=expect_call
+                )
+            )
         flags = ["--trusted-execution"] if trusted else []
         self.cli(
             home,
@@ -722,7 +739,44 @@ class InstalledWorkflowTests(unittest.TestCase):
             "--input",
             "prompt=offline-readiness-only",
         ]
-        self.cli(self.home, "workflows", "check", "--path", str(demo), *inputs)
+        check = ("workflows", "check", "--path", str(demo), *inputs)
+        denied = self.cli(self.home, *check, ok=False)
+        self.assertIn("managed_egress_policy_required", denied.stdout)
+        config = self.home / "config.yaml"
+        settings = yaml.safe_load(config.read_text())
+        settings["policy"].update(profile="allowlist", sources=[])
+        policy = self.home / "policy/demo.yaml"
+        policy.parent.mkdir(exist_ok=True)
+        config.write_text(yaml.safe_dump(settings))
+        denied = self.cli(self.home, *check, ok=False)
+        fragment = json.loads(denied.stdout)["report"]["policy_suggestion"]
+        grants = fragment["grant_sets"]["suggested-anthropic_demo"]["capabilities"]
+        expected = {
+            ("secret", "ANTHROPIC_API_KEY", "read"),
+            ("filesystem", "run://artifacts", "create write"),
+            ("filesystem", "run://evidence", "create write"),
+            (
+                "filesystem",
+                f"workspace://{self.workspace}",
+                "create delete list read rename write",
+            ),
+            ("network", "https://api.anthropic.com:443", "tunnel"),
+        }
+        self.assertEqual(
+            {
+                (g["capability"], g["resource"], " ".join(g["operations"]))
+                for g in grants
+            },
+            expected,
+        )
+        self.assertEqual(
+            fragment["workflow_grants"],
+            [{"workflow": "anthropic_demo@0.2.0", "use": ["suggested-anthropic_demo"]}],
+        )
+        policy.write_text(yaml.safe_dump(fragment))
+        settings["policy"]["sources"] = ["demo.yaml"]
+        config.write_text(yaml.safe_dump(settings))
+        self.cli(self.home, *check)
         self.cli(
             self.home,
             "workflows",
@@ -735,7 +789,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             self.home,
             "workflows",
             "check",
-            "anthropic_demo@0.1.1",
+            "anthropic_demo@0.2.0",
             "--live",
             *inputs,
         )
@@ -744,7 +798,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             self.home,
             "workflows",
             "check",
-            "anthropic_demo@0.1.1",
+            "anthropic_demo@0.2.0",
             ok=False,
         )
         self.assertNotEqual(json.loads(unbound.stdout)["status"], "ready")
@@ -767,7 +821,7 @@ class InstalledWorkflowTests(unittest.TestCase):
                 path = self.flow(name, network=network)
                 self.install_flow(self.home, name, path)
                 start = len(self.server.requests)
-                self.run_flow(self.home, name, "configuration_error")
+                self.run_flow(self.home, name, "configuration_error", expect_call=False)
                 self.assertEqual(
                     len(self.server.requests), start, "denied policy dispatched HTTP"
                 )
@@ -852,7 +906,7 @@ class InstalledWorkflowTests(unittest.TestCase):
     def uninstall(self, home: pathlib.Path) -> None:
         """Uninstall the version and verify registry and inspection removal."""
         settle_runs(home, lambda *args: self.cli(home, *args).stdout)
-        self.cli(home, "plugins", "uninstall", "anthropic", "--version", "0.1.1")
+        self.cli(home, "plugins", "uninstall", "anthropic", "--version", "0.2.0")
         self.assertNotIn("anthropic", self.cli(home, "plugins", "list").stdout)
         self.assertNotEqual(
             self.cli(home, "plugins", "inspect", "anthropic", ok=False).returncode, 0
@@ -861,7 +915,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         scan_home(home)
 
     def test_trusted_lifecycle(self) -> None:
-        """Sign 0.1.0 payload/workflow; reject unsigned and tampered plugin bytes."""
+        """Check the 0.2.0 plugin with a 0.1.0 fixture workflow and reject tampering."""
         key, trust = self.root / "signing.key", self.root / "trust.pub"
         self.command(
             self.admin,
@@ -886,6 +940,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         for relative in (
             "plugin.yaml",
             "plugin.py",
+            "managed_connect.py",
             "schemas/chat_complete.input.schema.json",
             "schemas/chat_complete.output.schema.json",
         ):
@@ -904,7 +959,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             "--trusted-execution",
             ok=False,
         )
-        self.assertNotEqual(unsigned.returncode, 0, "unsigned 0.1.0 plugin installed")
+        self.assertNotEqual(unsigned.returncode, 0, "unsigned 0.2.0 plugin installed")
         self.assertNotIn("anthropic", self.cli(unsigned_home, "plugins", "list").stdout)
         signature = self.root / "anthropic.sig"
         self.command(
@@ -912,7 +967,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         )
         signed = json.loads(signature.read_text())
         self.assertEqual(signed["schema"], "transist.signature.v1")
-        self.assertEqual(signed["subject"]["version"], "0.1.1")
+        self.assertEqual(signed["subject"]["version"], "0.2.0")
         self.command(
             self.admin,
             "plugin",

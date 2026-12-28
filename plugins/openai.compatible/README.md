@@ -1,4 +1,6 @@
-# `openai.compatible` (0.1.1)
+# `openai.compatible` (0.2.0)
+
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
 
 Reference `process` plugin for non-streaming OpenAI-compatible Chat Completions.
 The action `chat_complete` is explicitly **external**. Its `base_url` is the
@@ -6,8 +8,9 @@ provider's API root: trailing slashes are removed and `/chat/completions` is
 appended once, without adding `/v1`. For OpenRouter use
 `https://openrouter.ai/api/v1`; for another provider change both the URL and
 the workflow's step-scoped network allowlist. HTTP is restricted to loopback.
-No ambient proxy or redirects are used; DNS answers are checked and the socket
-is pinned to one validated address, with standard TLS certificate verification.
+Managed requests use only the matching runtime `HTTPS_PROXY` and `https_proxy`
+secrets. The broker resolves the host. Direct requests ignore proxies and pin
+a validated address. HTTPS verifies the target certificate. No redirects.
 No retries are made.
 
 `model` and exactly one of ordered `messages` (system/user/assistant text only)
@@ -78,17 +81,14 @@ are not consumed. `HTTP_PROXY`, `HTTPS_PROXY`,
 and `NO_PROXY` are deliberately ignored: sockets connect directly.
 
 Configure `policy.remote_secret_delivery.process: true` for governed or
-policy-enforced runs, with explicit permission for the credential. The root
-workflow can deny network by default; scope an effective `allowlist` to the
-external action (matching host and port, TLS required). A matching `loopback`
-mode also works for loopback URLs. Other modes fail closed. The process
-adapter's allowlist is **cooperatively enforced by the plugin**, not an OS
-egress boundary. Use additional network isolation where required.
+policy-enforced runs, with explicit permission for the credential. Place
+`managed` on the external action only. Leave enclosing network policy at
+default. `loopback` and legacy `allowlist` remain separate direct paths.
 
 ## Installation
 
 The manifest requires `python3` on `PATH`. Lifecycle and offline E2E commands
-target Transist v0.2.0. Final both-platform release validation is
+target the #128 candidate. Final both-platform release validation is
 [recorded separately](../../docs/validation.md).
 
 ```sh
@@ -105,7 +105,7 @@ key or provider credential ships with the example.
 
 ## Supplied workflow
 
-`workflow.yaml` supplies `openai_compatible_demo@0.1.1`, pinned to plugin 0.1.1.
+`workflow.yaml` supplies `openai_compatible_demo@0.2.0`, pinned to plugin 0.2.0.
 Only `model` and `prompt` are required. The default endpoint is OpenRouter;
 the demo selects `max_completion_tokens: 256`, requiring a compatible model.
 when overriding `base_url`, edit the demo's step-scoped network allowlist to
@@ -116,10 +116,14 @@ secret configuration before running. Use a disposable standalone home:
 DEMO_HOME="$(mktemp -d)/home"
 transist --home "$DEMO_HOME" home init --mode standalone
 transist --home "$DEMO_HOME" plugins install --path plugins/openai.compatible/plugin.yaml
-transist --home "$DEMO_HOME" workflows check --path plugins/openai.compatible/workflow.yaml
+# Set policy.profile: allowlist and enable process secret delivery.
+transist --home "$DEMO_HOME" workflows check --path plugins/openai.compatible/workflow.yaml \
+  --input model=your-model --input prompt=hello --format json
+# Review report.policy_suggestion, load the exact grants and repeat the source check.
 transist --home "$DEMO_HOME" workflows install --path plugins/openai.compatible/workflow.yaml --approve
-transist --home "$DEMO_HOME" workflows check openai_compatible_demo@0.1.1 --input model=your-model --input prompt=hello --live
-transist --home "$DEMO_HOME" workflows run openai_compatible_demo@0.1.1 --input model=your-model --input prompt=hello
+transist --home "$DEMO_HOME" workflows check openai_compatible_demo@0.2.0 --input model=your-model --input prompt=hello --live
+# Only after ready; this sends a live request.
+transist --home "$DEMO_HOME" workflows run openai_compatible_demo@0.2.0 --input model=your-model --input prompt=hello
 ```
 
 Enable process secret delivery in that home's `config.yaml` before readiness
@@ -142,5 +146,5 @@ closed provider connection, stopped runner and isolation of the next run.
 For an optional live OpenRouter smoke, set `OPENROUTER_KEY_PERSONAL` and
 `OPENROUTER_MODEL`, then run `python3 -B plugins/openai.compatible/tests/live.py`.
 Absent credentials skip locally; set `REQUIRE_LIVE_PROVIDER=1` to require the
-live gate. GitHub Actions runs static checks only, with no live workflow or
+live gate. GitHub Actions runs static and offline candidate checks, with no live workflow or
 provider credentials. Other compatible providers are expected, not live-certified.

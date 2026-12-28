@@ -85,7 +85,12 @@ class InstalledWorkflowTests(unittest.TestCase):
             source = root / "source"
             source.mkdir()
             demo = source / "demo.yaml"
-            shutil.copy2(ROOT / "workflow.yaml", demo)
+            # The offline tools need no tunnels. Deny egress on both steps.
+            flow = yaml.safe_load((ROOT / "workflow.yaml").read_text())
+            for step in flow["steps"]:
+                self.assertEqual(step["network"]["mode"], "managed")
+                step["network"] = {"mode": "none"}
+            demo.write_text(yaml.safe_dump(flow))
             shutil.copytree(ROOT / "skills", source / "skills")
             tools = workspace / "tools"
             (workspace / "openspec/changes").mkdir(parents=True)
@@ -165,13 +170,13 @@ class InstalledWorkflowTests(unittest.TestCase):
                 "verify_prompt=VERIFY_FIXTURE",
             ]
             ready = json.loads(
-                cli("workflows", "check", "openspec_demo@0.1.1", *inputs, "--live")
+                cli("workflows", "check", "openspec_demo@0.2.0", *inputs, "--live")
             )
             self.assertEqual(ready["status"], "ready", ready)
             cli(
                 "workflows",
                 "run",
-                "openspec_demo@0.1.1",
+                "openspec_demo@0.2.0",
                 "--run-ref",
                 "openspec-offline",
                 *inputs,

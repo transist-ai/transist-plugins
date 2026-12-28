@@ -11,10 +11,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from process_runner import CleanupUnconfirmedError, run_process  # noqa: E402
 from git_output import compact_result, validate_options  # noqa: E402
 import instruction_comments  # noqa: E402
+import managed_connect  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 PLUGIN_ID = "git.cli"
-PLUGIN_VERSION = "0.2.0"
+PLUGIN_VERSION = "0.2.1"
 ACTIONS = [
     "current_branch",
     "list_branches",
@@ -147,6 +148,11 @@ def command_cwd(request, input_payload):
 
 
 def run_command(request, command, input_payload=None):
+    network = (request.get("policy") or {}).get("network") or {}
+    options = {}
+    if network.get("mode") == "managed":
+        managed_connect.validate(network)
+        options["env"] = dict(os.environ, GIT_HTTP_PROXY_AUTHMETHOD="basic")
     read_only = command[1] in {"status", "rev-parse"} or (
         command[1] == "branch"
         and (
@@ -162,13 +168,20 @@ def run_command(request, command, input_payload=None):
             cwd=command_cwd(request, input_payload),
             timeout=None,
             on_tick=command_heartbeat(request),
+            **options,
         )
     except FileNotFoundError as err:
         raise BinaryNotFoundError(f"{command[0]} CLI not found in PATH") from err
     except CleanupUnconfirmedError:
+        if options:
+            raise CleanupUnconfirmedError() from None
         raise
     except Exception as err:
         raise CommandRunnerError() from err
+    if options:
+        for marker in managed_connect.credentials():
+            completed.stdout = completed.stdout.replace(marker, "[redacted]")
+            completed.stderr = completed.stderr.replace(marker, "[redacted]")
     request.setdefault("_diagnostic_commands", []).append(
         {
             "stdout": completed.stdout,

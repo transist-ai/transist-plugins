@@ -1,6 +1,6 @@
 schema: transist.plugin.v1
 id: jira.rest
-version: 0.1.0
+version: 0.2.0
 adapter: process
 entrypoint:
   type: process
@@ -9,7 +9,7 @@ prerequisites:
   binaries:
     - name: python3
 package:
-  files: [plugin.py, jira_output.py, schemas/compact.schema.json, schemas/get_issue.input.schema.json, schemas/get_issue.output.schema.json, schemas/search_issues.input.schema.json, schemas/search_issues.output.schema.json, schemas/create_issue.input.schema.json, schemas/create_issue.output.schema.json, schemas/transition_issue.input.schema.json, schemas/transition_issue.output.schema.json, schemas/download_attachments.input.schema.json, schemas/download_attachments.output.schema.json]
+  files: [plugin.py, managed_connect.py, jira_output.py, schemas/compact.schema.json, schemas/get_issue.input.schema.json, schemas/get_issue.output.schema.json, schemas/search_issues.input.schema.json, schemas/search_issues.output.schema.json, schemas/create_issue.input.schema.json, schemas/create_issue.output.schema.json, schemas/transition_issue.input.schema.json, schemas/transition_issue.output.schema.json, schemas/download_attachments.input.schema.json, schemas/download_attachments.output.schema.json]
 actions:
   - name: get_issue
     input_schema: schemas/get_issue.input.schema.json

@@ -1,6 +1,6 @@
 schema: transist.plugin.v1
 id: openai.compatible
-version: 0.1.1
+version: 0.2.0
 adapter: process
 default_provider_kind: external
 entrypoint:
@@ -10,7 +10,7 @@ prerequisites:
   binaries:
     - name: python3
 package:
-  files: [plugin.py, file_io.py, schemas/chat_complete.input.schema.json, schemas/chat_complete.output.schema.json]
+  files: [plugin.py, managed_connect.py, file_io.py, schemas/chat_complete.input.schema.json, schemas/chat_complete.output.schema.json]
 actions:
   - name: chat_complete
     input_schema: schemas/chat_complete.input.schema.json

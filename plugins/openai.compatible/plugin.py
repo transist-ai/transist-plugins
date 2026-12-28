@@ -11,9 +11,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_io import data_path, read_bytes, write_bytes  # noqa: E402
+import managed_connect  # noqa: E402
 
 PLUGIN_ID = "openai.compatible"
-PLUGIN_VERSION = "0.1.1"
+PLUGIN_VERSION = "0.2.0"
 SECRET_NAME = "OPENAI_COMPATIBLE_API_KEY"
 MAX_REQUEST = 256 * 1024
 MAX_RESPONSE = 1024 * 1024
@@ -212,6 +213,12 @@ def check_policy(endpoint, policy):
     if not isinstance(network, dict):
         raise PluginError("configuration_error", "network policy is required")
     mode = network.get("mode")
+    if mode == "managed":
+        try:
+            managed_connect.validate(network, parsed)
+        except managed_connect.Denied as exc:
+            raise PluginError("configuration_error", str(exc)) from None
+        return False
     loopback = host == "localhost" or _is_loopback_ip(host)
     if mode == "allowlist":
         if host not in [
@@ -321,17 +328,25 @@ def perform_request(endpoint, body, timeout_ms, secret, policy):
 
     global ACTIVE_SOCKET
     parsed, host, port, target = endpoint
-    address = resolve_address(endpoint, check_policy(endpoint, policy))
+    loopback = check_policy(endpoint, policy)
     deadline = time.monotonic() + timeout_ms / 1000
-    raw = socket.socket(address[0], address[1], address[2])
-    ACTIVE_SOCKET = raw
-    conn = None
+    raw = conn = None
     try:
-        raw.settimeout(max(0.001, deadline - time.monotonic()))
-        raw.connect(address[4])
-        if parsed.scheme == "https":
-            raw = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+        if policy["network"]["mode"] == "managed":
+            raw = managed_connect.connect(policy["network"], parsed, timeout_ms / 1000)
+        else:
+            address = resolve_address(endpoint, loopback)
+            raw = socket.socket(address[0], address[1], address[2])
             ACTIVE_SOCKET = raw
+            raw.settimeout(max(0.001, deadline - time.monotonic()))
+            raw.connect(address[4])
+            if parsed.scheme == "https":
+                raw = ssl.create_default_context().wrap_socket(
+                    raw, server_hostname=host
+                )
+        ACTIVE_SOCKET = raw
+        if CANCELLED:
+            raise PluginError("cancelled", "request cancelled")
         conn = http.client.HTTPResponse(raw)
         host_header = f"[{host}]" if ":" in host else host
         if port != (443 if parsed.scheme == "https" else 80):
@@ -374,7 +389,8 @@ def perform_request(endpoint, body, timeout_ms, secret, policy):
         ACTIVE_SOCKET = None
         if conn is not None:
             conn.close()
-        raw.close()
+        if raw is not None:
+            raw.close()
 
 
 def _cancel(_signal, _frame):
@@ -412,9 +428,30 @@ def invoke(request):
         secret = os.environ.get(SECRET_NAME)
         if not secret or any(c in secret for c in "\r\n"):
             raise PluginError("secret_resolution_error", "API key unavailable")
-        output, usage = parse_response(
-            perform_request(endpoint, body, timeout, secret, request.get("policy"))
-        )
+        if request["policy"]["network"]["mode"] == "managed":
+            try:
+                with managed_connect.budget(request, timeout):
+                    data = perform_request(
+                        endpoint, body, timeout, secret, request["policy"]
+                    )
+            except managed_connect.Denied as exc:
+                raise PluginError("configuration_error", str(exc)) from None
+            except TimeoutError:
+                raise PluginError(
+                    "timeout_error", "provider request timed out"
+                ) from None
+        else:
+            data = perform_request(endpoint, body, timeout, secret, request["policy"])
+        output, usage = parse_response(data)
+        if request["policy"]["network"]["mode"] == "managed":
+            try:
+                guard = managed_connect.ResponseGuard(secret)
+                for value in output.values():
+                    guard.check(value.encode("utf-8", errors="surrogatepass"))
+            except managed_connect.Denied:
+                raise PluginError(
+                    "protocol_error", "unsafe provider response"
+                ) from None
         if "response_file" in request["input"]:
             try:
                 write_bytes(

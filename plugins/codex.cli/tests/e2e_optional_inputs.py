@@ -124,7 +124,9 @@ class OptionalDemoTests(unittest.TestCase):
             cleanup.callback(settle_runs, home, lambda *args: self.cli(home, *args))
             self.cli(home, "plugins", "install", "--path", str(package / "plugin.yaml"))
             flow = yaml.safe_load((source / "workflow.yaml").read_text())
-            flow["network"] = {"mode": "none"}
+            for step in flow["steps"]:
+                self.assertEqual(step["network"]["mode"], "managed")
+                step["network"] = {"mode": "none"}
             path = source_dir / "workflow.yaml"
             path.write_text(yaml.safe_dump(flow))
             self.cli(home, "workflows", "check", "--path", str(path))

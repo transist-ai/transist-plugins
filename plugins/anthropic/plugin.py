@@ -21,8 +21,11 @@ from contextlib import contextmanager
 from collections.abc import Iterator
 from typing import Any
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import managed_connect  # noqa: E402
+
 PLUGIN_ID = "anthropic"
-PLUGIN_VERSION = "0.1.1"
+PLUGIN_VERSION = "0.2.0"
 SECRET_NAME = "ANTHROPIC_API_KEY"
 MAX_REQUEST = 256 * 1024
 MAX_RESPONSE = 1024 * 1024
@@ -203,6 +206,12 @@ def check_policy(endpoint: Endpoint, policy: Any) -> bool:
     """Reject missing/denied policy and enforce host, port and TLS restrictions."""
     parsed, host, port, _ = endpoint
     network = policy.get("network") if isinstance(policy, dict) else None
+    if isinstance(network, dict) and network.get("mode") == "managed":
+        try:
+            managed_connect.validate(network, parsed)
+        except managed_connect.Denied as exc:
+            raise PluginError("configuration_error", str(exc)) from None
+        return False
     if not isinstance(network, dict) or network.get("mode") not in (
         "allowlist",
         "loopback",
@@ -386,7 +395,7 @@ def verified_tls_context() -> ssl.SSLContext:
 def perform_request(
     endpoint: Endpoint, body: bytes, timeout_ms: int, secret: str, policy: Any
 ) -> tuple[bytes, str | None]:
-    """Send exactly one pinned, verified-TLS POST; never use proxies or redirects."""
+    """Send one pinned or brokered POST without redirects."""
     global ACTIVE_SOCKET
     parsed, host, port, target = endpoint
     loopback = check_policy(endpoint, policy)
@@ -394,15 +403,20 @@ def perform_request(
     raw = response = None
     try:
         with deadline_scope(deadline):
-            address = resolve_address(endpoint, loopback, deadline)
-            raw = socket.socket(address[0], address[1], address[2])
-            ACTIVE_SOCKET = raw
-            raw.settimeout(remaining(deadline))
-            raw.connect(address[4])
-            if parsed.scheme == "https":
-                raw.settimeout(remaining(deadline))
-                raw = verified_tls_context().wrap_socket(raw, server_hostname=host)
+            if policy["network"]["mode"] == "managed":
+                raw = managed_connect.connect(
+                    policy["network"], parsed, remaining(deadline)
+                )
+            else:
+                address = resolve_address(endpoint, loopback, deadline)
+                raw = socket.socket(address[0], address[1], address[2])
                 ACTIVE_SOCKET = raw
+                raw.settimeout(remaining(deadline))
+                raw.connect(address[4])
+                if parsed.scheme == "https":
+                    raw.settimeout(remaining(deadline))
+                    raw = verified_tls_context().wrap_socket(raw, server_hostname=host)
+            ACTIVE_SOCKET = raw
             host_header = f"[{host}]" if ":" in host else host
             if port != (443 if parsed.scheme == "https" else 80):
                 host_header += f":{port}"

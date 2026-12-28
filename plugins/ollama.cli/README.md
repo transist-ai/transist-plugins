@@ -18,7 +18,7 @@ sequences and spinner noise in stderr are stripped automatically.
 The manifest requires `ollama` on `PATH`; Go is a build/test prerequisite only.
 - Secrets: none declared by the plugin.
 - Filesystem: grant the run artifact/evidence paths and prompt paths used by the workflow.
-- External endpoints: local Ollama normally listens at `http://127.0.0.1:11434`; no external network grant is needed unless the local Ollama installation delegates to a remote service.
+- The demo requires a local model and `http://127.0.0.1:11434` on sandbox loopback. Linux cannot reach the host daemon through that namespace. The sandbox does not filter loopback ports or control the daemon's own traffic. Do not select a remote `OLLAMA_HOST`.
 
 ## Prerequisites
 
@@ -80,8 +80,8 @@ transist plugins install --path ./plugins/ollama.cli
 ```bash
 transist workflows check --path ./plugins/ollama.cli/workflow.yaml
 transist workflows install --path ./plugins/ollama.cli/workflow.yaml
-transist workflows check ollama_cli_demo@0.1.2 --inputs-file <inputs-file> --output readiness.json
-transist workflows run ollama_cli_demo@0.1.2 --run-ref demo --inputs-file <inputs-file> --readiness-file readiness.json
+transist workflows check ollama_cli_demo@0.1.3 --inputs-file <inputs-file> --output readiness.json
+transist workflows run ollama_cli_demo@0.1.3 --run-ref demo --inputs-file <inputs-file> --readiness-file readiness.json
 ```
 
 ## Actions

@@ -18,7 +18,14 @@ staged paths and `run://` expire after each invocation. Source/worktree operatio
 remain repository deliverables, with existing compact output/capture/lifecycle
 contracts. Managed documents outside the repository are not staged by `add_all`.
 
-Package version: `0.2.0`.
+Package version: `0.2.1`.
+
+For [runtime #128 managed HTTPS](../../docs/compatibility.md#managed-https-candidate-128),
+Git inherits the runtime's matching `HTTPS_PROXY` and `https_proxy` credentials.
+Only managed children get `GIT_HTTP_PROXY_AUTHMETHOD=basic` to authenticate
+the first CONNECT. Do not set these variables in workflow inputs. The wrapper
+filters broker credentials before returning command diagnostics or artifacts.
+The local demo needs no proxy. SSH remotes cannot use this HTTPS tunnel.
 
 `git.cli` is a narrow `process` plugin for git branch, commit, and push
 operations without exposing a generic shell passthrough.
@@ -26,7 +33,7 @@ operations without exposing a generic shell passthrough.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:git.cli@0.2.0` load, and the selected action invoke grants.
+- Capability grants: adapter invoke, `plugin:git.cli@0.2.1` load, and the selected action invoke grants.
 
 The manifest requires `python3` and `git` on `PATH`.
 
@@ -183,7 +190,7 @@ explicit failure rather than a success with dropped fields.
 Safe read-only example:
 
 ```yaml
-plugin: git.cli@0.2.0
+plugin: git.cli@0.2.1
 action: current_branch
 with:
   output_mode: compact
@@ -296,8 +303,7 @@ missing branch as a successful no-op when `allow_missing=true`.
 
 - `git` available in `PATH`
 - declare a git repository as the workflow workspace
-- installed `transist` binary from:
-  <https://github.com/transist-ai/transist/releases/tag/v0.1.0>
+- the [catalog's #128 candidate CLI](../../docs/ci.md#run-locally)
 
 ## Install
 
@@ -331,9 +337,12 @@ python3 ./plugins/git.cli/tests/live.py
 
 ## Demo Workflow
 
+`git_cli_demo@0.2.1` reads the current branch with `network.mode: none`.
+Run from a Git checkout with `git.cli@0.2.1` installed in a fresh standalone home.
+
 ```bash
-transist workflows check --path ./plugins/git.cli/workflow.yaml
-transist workflows install --path ./plugins/git.cli/workflow.yaml
-transist workflows check --workflow git_cli_demo@0.1.0 --output readiness.json
-transist workflows run git-cli-demo --workflow git_cli_demo@0.1.0 --readiness-file readiness.json
+transist workflows check --home "$DEMO_HOME" --path ./plugins/git.cli/workflow.yaml
+transist workflows install --home "$DEMO_HOME" --path ./plugins/git.cli/workflow.yaml --approve
+transist workflows check --home "$DEMO_HOME" git_cli_demo@0.2.1 --output readiness.json
+transist workflows run --home "$DEMO_HOME" git_cli_demo@0.2.1 --run-ref git-cli-demo --readiness-file readiness.json
 ```

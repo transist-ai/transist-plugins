@@ -1,6 +1,6 @@
 schema: transist.plugin.v1
 id: git.cli
-version: 0.2.0
+version: 0.2.1
 adapter: process
 entrypoint:
   type: process
@@ -12,6 +12,7 @@ prerequisites:
 package:
   files:
     - plugin.py
+    - managed_connect.py
     - git_output.py
     - instruction_comments.py
     - process_lifecycle.py

@@ -20,6 +20,7 @@ from installed_fixture import (  # noqa: E402
     runtime_binary,
     fixture_base,
     json_args,
+    loopback_peer,
 )  # noqa: E402
 
 CANARY = "openai-compatible-test-secret-canary"
@@ -56,11 +57,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         """Silence server access logs, which could expose request metadata."""
 
 
-def cli(home, *args):
+def cli(home, *args, transport=None):
     """Run the public CLI with a transient environment-bound dummy credential."""
     env = os.environ.copy()
     env["OPENAI_COMPATIBLE_API_KEY"] = CANARY
-    result = subprocess.run(
+    execute = subprocess.run
+    if transport is not None and args[:2] == ("workflows", "run"):
+        execute = transport.run
+        env = transport.environment(env)
+    result = execute(
         [runtime_binary(), "--home", str(home), *json_args(args)],
         cwd=home.parent / "workspace",
         env=env,
@@ -77,11 +82,15 @@ class InstalledWorkflowTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory(prefix="openai-e2e-", dir=fixture_base())
+        cls.addClassCleanup(cls.temp.cleanup)
         cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.addClassCleanup(cls.server.server_close)
         cls.server.requests = []
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
-        cls.temp = tempfile.TemporaryDirectory(prefix="openai-e2e-", dir=fixture_base())
+        cls.addClassCleanup(cls.thread.join, 5)
+        cls.addClassCleanup(cls.server.shutdown)
         cls.root = pathlib.Path(cls.temp.name).resolve()
         cls.home = cls.root / "home"
         cls.workspace = cls.root / "workspace"
@@ -98,14 +107,14 @@ class InstalledWorkflowTests(unittest.TestCase):
 id: openai_compatible_offline
 version: 0.1.0
 plugins:
-  openai.compatible: 0.1.1
+  openai.compatible: 0.2.0
 network:
   mode: none
 steps:
   - id: ask
     uses: process:openai.compatible/chat_complete
     network:
-      mode: allowlist
+      mode: loopback
       allow_hosts: [127.0.0.1]
       allow_ports: [{cls.server.server_port}]
     with:
@@ -120,18 +129,16 @@ steps:
 """
         )
         cls.run_command("workflows", "install", "--path", str(cls.flow), "--approve")
+        cls.transport = cls.enterClassContext(
+            loopback_peer(cls.server, cls.workspace, cls.home)
+        )
 
-    @classmethod
-    def tearDownClass(cls):
-        settle_runs(cls.home, cls.run_command)
-        cls.server.shutdown()
-        cls.server.server_close()
-        cls.temp.cleanup()
+        cls.addClassCleanup(settle_runs, cls.home, cls.run_command)
 
     @classmethod
     def run_command(cls, *args):
         """Assert success without leaking a credential in test failures."""
-        result = cli(cls.home, *args)
+        result = cli(cls.home, *args, transport=getattr(cls, "transport", None))
         if result.returncode:
             raise AssertionError(f"CLI failed: {args}: {result.stdout} {result.stderr}")
         return result.stdout
@@ -179,6 +186,7 @@ steps:
                     name == "truncated",
                 )
                 run_id = f"e2e_{name}"
+                start = len(self.server.requests)
                 result = cli(
                     self.home,
                     "workflows",
@@ -186,6 +194,7 @@ steps:
                     "openai_compatible_offline@0.1.0",
                     "--run-ref",
                     run_id,
+                    transport=self.transport,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 # Invocation failure is persisted by the detached runner;
@@ -206,6 +215,7 @@ steps:
                     self.assertIn("check sensor", show, show)
                 if has_usage:
                     self.assertIn("input_tokens", show, show)
+                self.assertEqual(len(self.server.requests), start + 1)
                 self.assertEqual(self.server.requests[-1][0], "/v1/chat/completions")
                 self.assertEqual(self.server.requests[-1][1]["model"], "test-model")
                 self.assertEqual(self.server.requests[-1][2], f"Bearer {CANARY}")
@@ -217,10 +227,13 @@ steps:
                         )
 
     def test_supplied_demo_required_inputs(self):
-        """Dispatch the supplied demo with only model/prompt to a loopback fixture."""
+        """Check model/prompt bindings in a loopback-only copy of the demo."""
         # Adapt only the provider boundary; keep the shipped bindings/defaults/pin.
         source = (ROOT / "workflow.yaml").read_text()
         source = source.replace("openai_compatible_demo", "openai_demo_fixture")
+        source = source.replace("mode: managed", "mode: loopback").replace(
+            "tls_required: true", "tls_required: false"
+        )
         source = source.replace(
             "https://openrouter.ai/api/v1",
             f"http://127.0.0.1:{self.server.server_port}/v1",
@@ -256,7 +269,7 @@ steps:
         self.run_command(
             "workflows",
             "run",
-            "openai_demo_fixture@0.1.1",
+            "openai_demo_fixture@0.2.0",
             "--run-ref",
             run_id,
             "--input",

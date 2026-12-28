@@ -1,16 +1,8 @@
 schema: transist.flow.v1
 id: openspec_demo
-version: 0.1.1
+version: 0.2.0
 plugins:
   openspec: 0.1.1
-network:
-  mode: allowlist
-  allow_hosts:
-    - api.github.com
-    - api.githubcopilot.com
-    - github.com
-  allow_ports: [443]
-  tls_required: true
 inputs:
   repo_path:
     type: string
@@ -51,6 +43,11 @@ artifacts:
 steps:
   - id: generate_plan
     uses: process:openspec/generate_plan
+    network:
+      mode: managed
+      allow_hosts: [api.github.com, api.githubcopilot.com, github.com]
+      allow_ports: [443]
+      tls_required: true
     prompt: "{{inputs.plan_prompt}}"
     with:
       output_mode: compact
@@ -67,6 +64,11 @@ steps:
 
   - id: verify
     uses: process:openspec/verify
+    network:
+      mode: managed
+      allow_hosts: [api.github.com, api.githubcopilot.com, github.com]
+      allow_ports: [443]
+      tls_required: true
     prompt: "{{inputs.verify_prompt}}"
     with:
       output_mode: compact

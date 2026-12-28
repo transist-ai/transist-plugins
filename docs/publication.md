@@ -5,6 +5,9 @@ not publish repository-wide GitHub Releases or create new catalog version tags.
 Existing tags are historical references. Use a commit SHA to select exact source.
 No publisher-signed bundles or trust roots are supplied.
 
+This checkout targets [unreleased runtime #128](compatibility.md#managed-https-candidate-128).
+The candidate CI job does not establish release acceptance.
+
 Plugins and demos follow the independent
 [version policy](authoring.md#plugin-version-policy). Leave unchanged plugins at
 their existing versions. Never replace selected package bytes under a published
@@ -39,6 +42,6 @@ version. Preserve prior bundles and homes for recovery.
 
 Do not include Git history, private keys, credentials, caches, ignored local
 material or compiled local binaries. Snapshot checks do not prove rights or
-absence of all secrets. Scan any intended history separately. Static CI does not
+absence of all secrets. Scan any intended history separately. Catalog CI does not
 replace export review, behavioral validation or native acceptance. Historical
 evidence does not validate later source bytes. Live provider checks are excluded.

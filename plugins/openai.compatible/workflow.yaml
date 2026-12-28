@@ -1,8 +1,8 @@
 schema: transist.flow.v1
 id: openai_compatible_demo
-version: 0.1.1
+version: 0.2.0
 plugins:
-  openai.compatible: 0.1.1
+  openai.compatible: 0.2.0
 inputs:
   model:
     type: string
@@ -13,15 +13,14 @@ inputs:
   base_url:
     type: string
     default: https://openrouter.ai/api/v1
-network:
-  mode: none
 steps:
   - id: ask
     uses: process:openai.compatible/chat_complete
     network:
-      mode: allowlist
+      mode: managed
       allow_hosts: [openrouter.ai]
       allow_ports: [443]
+      tls_required: true
     with:
       base_url: "{{inputs.base_url}}"
       model: "{{inputs.model}}"

@@ -38,6 +38,7 @@ from installed_fixture import (
     runtime_binary,
     settle_runs,
     disposable_directory,
+    loopback_peer,
 )
 import namespace_peers as _namespace_loader
 
@@ -860,11 +861,29 @@ class InstalledDocuments(unittest.TestCase):
                 (self.workspace / "openspec/changes/fixture/proposal.md").is_file()
             )
 
+    @contextmanager
+    def _chat_peer(self, server: http.server.HTTPServer) -> Iterator[dict]:
+        """Keep the peer alive through socket and runner cancellation checks."""
+        original_env, previous = self.env, getattr(self, "namespace_peers", None)
+        with loopback_peer(server, self.workspace, self.home) as transport:
+            self.namespace_peers = transport
+            self.env = transport.environment(original_env)
+            try:
+                yield {
+                    "mode": "loopback",
+                    "allow_hosts": ["127.0.0.1"],
+                    "allow_ports": [server.server_port],
+                    "tls_required": False,
+                }
+            finally:
+                self.env = original_env
+                self.namespace_peers = previous
+
     def test_openai(self) -> None:
         """Exact bytes reach loopback transport and document publication."""
         with self.fixture("openai.compatible"), http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0), FakeChat
-        ) as server:
+        ) as server, self._chat_peer(server) as network:
             server.requests = []
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
@@ -884,12 +903,7 @@ class InstalledDocuments(unittest.TestCase):
                         )
                     ],
                     {"context": TEXT},
-                    network={
-                        "mode": "allowlist",
-                        "allow_hosts": ["127.0.0.1"],
-                        "allow_ports": [server.server_port],
-                        "tls_required": False,
-                    },
+                    network=network,
                 )
                 self.assertEqual(
                     server.requests[0]["messages"],
@@ -914,12 +928,7 @@ class InstalledDocuments(unittest.TestCase):
                         )
                     ],
                     {"context": TEXT},
-                    network={
-                        "mode": "allowlist",
-                        "allow_hosts": ["127.0.0.1"],
-                        "allow_ports": [server.server_port],
-                        "tls_required": False,
-                    },
+                    network=network,
                     expected="failed",
                 )
                 self.assertEqual(
@@ -946,7 +955,7 @@ class InstalledDocuments(unittest.TestCase):
         captured = {}
         with self.fixture("openai.compatible"), http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0), HeldChat
-        ) as server:
+        ) as server, self._chat_peer(server) as network:
             server.requests = []
             for name in (
                 "received",
@@ -1004,12 +1013,7 @@ class InstalledDocuments(unittest.TestCase):
                         )
                     ],
                     {"context": TEXT, "out": previous},
-                    network={
-                        "mode": "allowlist",
-                        "allow_hosts": ["127.0.0.1"],
-                        "allow_ports": [server.server_port],
-                        "tls_required": False,
-                    },
+                    network=network,
                     expected="canceled",
                     after_start=cancel_active,
                 )
@@ -1052,7 +1056,7 @@ class InstalledDocuments(unittest.TestCase):
                 # its own file prompt, response revision and real fake-provider usage.
                 with http.server.ThreadingHTTPServer(
                     ("127.0.0.1", 0), FakeChat
-                ) as next_server:
+                ) as next_server, self._chat_peer(next_server) as next_network:
                     next_server.requests = []
                     next_thread = threading.Thread(
                         target=next_server.serve_forever, daemon=True
@@ -1074,12 +1078,7 @@ class InstalledDocuments(unittest.TestCase):
                                 )
                             ],
                             {"context": TEXT},
-                            network={
-                                "mode": "allowlist",
-                                "allow_hosts": ["127.0.0.1"],
-                                "allow_ports": [next_server.server_port],
-                                "tls_required": False,
-                            },
+                            network=next_network,
                         )
                         self.assertEqual(
                             next_server.requests[0]["messages"],

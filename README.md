@@ -5,6 +5,17 @@ the runtime for explicit, repository-local workflows. Plugins connect declared
 steps to commands, services and MCP tools; workflows define their inputs,
 authority and ordering. Model-backed CLIs are optional participants.
 
+**Candidate catalog.** All 17 demos have restricted network policies. Eleven
+require [unreleased runtime #128](https://github.com/transist-ai/transist/pull/128)
+at `cc127a654747e5091766f3781ecdb2177af8756b`. Published Transist v0.2.0
+and #117 lack managed HTTPS. The CLI version alone cannot identify the build.
+**Full adoption is [blocked](docs/validation.md#managed-dispatch-platforms).**
+Managed dispatch supports only Apple Silicon macOS and Linux x86-64
+(GNU or Alpine musl). Linux ARM64 is unsupported for managed dispatch.
+The historical ARM64 gate and the ARM64-only Tika image cover different requirements.
+Require green [#128 assurance checks](https://github.com/transist-ai/transist/pull/128/checks)
+for the pinned commit before adoption.
+
 All **17 public packages** live under `plugins/<id>/`.
 Plugins are [versioned independently](docs/authoring.md#plugin-version-policy).
 This is an **unsigned, source-only publication**, with no publisher-signed bundles
@@ -16,10 +27,9 @@ an exact source snapshot; see [catalog maintenance](docs/publication.md).
 
 ## Prerequisites and shell quickstart
 
-See the [latest published Transist runtime](https://github.com/transist-ai/transist/releases/latest).
-The validation target is **Transist v0.2.0**. Final acceptance is
-[pending](docs/validation.md). Use verified, matching runtime and admin binaries
-that report `0.2.0`; see [compatibility](docs/compatibility.md).
+Use the [pinned candidate build](docs/ci.md#run-locally) for this checkout.
+The [shell demo](plugins/shell/workflow.yaml) pins `shell@0.1.0` and uses
+`network.mode: none`. Its local check needs no managed tunnel or provider.
 Use Python 3.11 for the shell example and local validation. Other packages may
 require Go, additional CLIs, local services or Docker; read their guides first.
 
@@ -43,6 +53,27 @@ Companion shell bytes and signatures are **not interchangeable** with
 Use a fresh home for changed same-version payloads; preserve older installs and runs.
 The path normalization above is required on macOS, where `/tmp` is a symlink;
 the runtime rejects symlink traversal in runtime-home paths.
+
+## Restricted HTTPS examples
+
+[`http_demo@0.2.0`](plugins/http/workflow.yaml) requests only `httpbin.org:443`.
+[`anthropic_demo@0.2.0`](plugins/anthropic/workflow.yaml) requests only
+`api.anthropic.com:443` and needs `ANTHROPIC_API_KEY`. Inspect either without
+installing it, resolving secrets or contacting a provider:
+
+```sh
+transist workflows explain --home "$DEMO_HOME" --path plugins/http/workflow.yaml --format json
+```
+
+For execution, follow the [bound grant review](docs/compatibility.md#review-authority-before-use).
+The permissive standalone default cannot authorize managed egress. Keep the
+network declaration on the step and use `policy.profile: allowlist` with exact
+`tunnel` grants. Never supply proxy credentials yourself.
+
+Synthetic TLS tests cover the four direct API clients. CLI evidence is
+[client-specific](docs/compatibility.md#cli-limits): Cursor Agent
+`2026.12.10-878bda3` is incompatible, Codex and OpenCode remain unverified,
+and partial handshake probes do not establish provider readiness.
 
 ## Package inventory
 
@@ -73,17 +104,18 @@ results. Inventory inclusion does not imply live-provider or platform acceptance
 
 ## Validation
 
-[CI](docs/ci.md) is **static-only**: structure, schemas, syntax, formatting/lint
-and current-source secrets. It executes no plugins or workflows. Install the
-documented native tools and isolated Python dependencies before running it:
+[CI](docs/ci.md) runs static checks plus a separate candidate job for contracts,
+synthetic transport and strict offline explanations. To run the static portion
+with the documented tools and an isolated Python environment:
 
 ```sh
 python3 -m pip install -r tests/requirements.txt
 python3 -B scripts/check_static.py
+python3 -B scripts/check_demo_network.py --source-only --strict
 ```
 
-[Validation](docs/validation.md) lists the native macOS and Linux ARM64 commands,
-prerequisites and evidence requirements. Required behavioral checks use
+[Validation](docs/validation.md) separates native acceptance requirements from
+managed dispatch coverage. Required behavioral checks use
 deterministic fixtures without live credentials; paid/authenticated providers
 are excluded. Offline success does not prove installed execution or live
 interoperability. Earlier [development records](docs/history/compatibility.md)

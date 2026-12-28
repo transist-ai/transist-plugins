@@ -1,10 +1,94 @@
 # Source catalog validation
 
-## Status: pending final validation
+## Status: full adoption blocked
 
-The target is Transist v0.2.0. Full acceptance requires the published runtime
-and a complete gate on native macOS ARM64 and Linux ARM64. See
-[compatibility](compatibility.md) for the reviewed source and upgrade rules.
+The full catalog requires unreleased [runtime #128](compatibility.md#managed-https-candidate-128)
+at `cc127a654747e5091766f3781ecdb2177af8756b`. The published v0.2.0
+runtime is a schema baseline only. A compatible runtime release and complete
+native acceptance evidence are still outstanding.
+
+## Managed dispatch platforms
+
+The [#128 host contract](https://github.com/transist-ai/transist/blob/cc127a654747e5091766f3781ecdb2177af8756b/docs/public/reference/network-policy.md#host-and-client-requirements)
+supports managed dispatch only on **Apple Silicon macOS** and **Linux x86-64**
+(GNU or Alpine musl). Linux ARM64 is unsupported for managed dispatch.
+Other targets also reject managed mode without unrestricted fallback.
+
+At `70aafeb`, the [hosted GNU runtime job](https://github.com/transist-ai/transist/actions/runs/52285818627/job/161699252170)
+failed because Bubblewrap could not mount `/proc`. Its direct child `cc127a6`
+changes only runtime CI. Require green [#128 assurance checks](https://github.com/transist-ai/transist/pull/128/checks)
+for `cc127a6` before accepting Linux validation.
+The catalog's synthetic tests and `workflows explain` do not exercise that sandbox.
+
+The historical native macOS ARM64 and Linux ARM64 acceptance requirements
+remain in place. The [Tika fixture](../plugins/tika.http/README.md) separately
+requires a Linux ARM64 image. Neither provides Linux x86-64 managed dispatch
+evidence. The existing ARM64 gate cannot establish full #128 adoption, and
+an x86-64 run cannot replace the ARM64 gate.
+
+## Offline network gate for runtime #128
+
+Use the [pinned CLI build](ci.md#run-locally). No grants are needed to explain.
+Neither official v0.2.0 nor #117 supports these managed demos.
+
+```sh
+python3 -B tests/test_demo_network.py
+python3 -B tests/test_managed_connect.py
+python3 -B scripts/check_demo_network.py --transist "$TRANSIST_BIN" --strict
+```
+
+The checker calls `workflows explain --format json` for each demo with a
+fresh, absent `--home`. It checks source identity, actions and bound network
+declarations, including the sorted managed pairs. Every demo must explain.
+It never installs packages, runs steps or contacts providers. Explain does
+not prove readiness or sandbox enforcement.
+
+| Baseline | Demos |
+| --- | --- |
+| Managed API clients, port 443 | `anthropic`: `api.anthropic.com`; `http`: `httpbin.org`; `openai.compatible`: `openrouter.ai`; `jira.rest`: `your-domain.atlassian.net` (replace the placeholder in both URL and policy) |
+| Managed CLI steps, port 443 | `codex.cli` and `freehand.cli`: `api.openai.com`; `opencode.cli`: `openrouter.ai`; `github.cli`: `api.github.com`; `cursor.cli`: `api2.cursor.sh`, `agentn.us.api5.cursor.sh` |
+| Copilot endpoints, port 443 | `github.copilot.cli` and both `openspec` steps: `api.github.com`, `api.githubcopilot.com`, `github.com` |
+| No outbound access | `git.cli`, `git.mcp`, `shell` |
+| Loopback | `text.http`: `http://127.0.0.1:18765`; `ollama.cli`: `127.0.0.1:11434` (host daemon unavailable in a Linux network namespace) |
+| HTTP adapter allowlist | `tika.http`: `tika.example.invalid:443` (placeholder service) |
+
+All 17 demos must pass `--strict`: zero blocked and zero unrestricted
+defaults. Static CI runs `--source-only` and checks
+the inventory, step overrides and inherited policies without calling Transist.
+It accepts only flat invokes. Cleanup, modules, conditional paths and other
+new fields fail until the checker covers them.
+Review changes to the baseline with each migration. Pin restrictions in `DEMOS`.
+
+The transport suite builds a local Go `httptest` peer using only the standard
+library. It checks the exact authenticated CONNECT frame, verified TLS and SNI,
+credential separation, deadlines, response limits and denial paths. A Python
+audit hook rejects target lookup and connections outside the fixture. The
+installed loopback cases exercise the legacy paths. Neither suite proves live
+provider or third-party CLI compatibility.
+
+The [Jira attachment regression](../tests/test_managed_connect.py) checks direct
+binary downloads at both `/rest/api/3/attachment/content/{id}` and the `/jira`
+prefix. It requires `redirect=false`, preserves other query fields and rejects
+303 and off-origin downloads without another connection. The non-managed
+relocation test checks the original URL, per-file byte limit and relative paths.
+The candidate `jira.rest@0.2.0` selected payload (15 files including `plugin.yaml`)
+has `plugin_dir_sha256`:
+`665fd4da142100b2b5f8b1572a3dba95d24ce2757492c9314c7f0ea6df2fb4bb`.
+Recheck installed bytes against this digest before reusing prior evidence.
+
+The macOS [client probes](compatibility.md#cli-limits) stopped before provider
+acceptance. Git, `gh api` and Freehand reached SNI. `gh copilot` confirmed
+CONNECT only for `api.github.com`. Cursor Agent `2026.12.10-878bda3` omitted
+`:443` from `Host` and fails closed. Codex, OpenCode and OpenSpec remain
+unverified. A passing explanation checks the declaration even for a blocked client.
+
+### Offline Git pull
+
+On Apple Silicon macOS, installed `git.cli@0.2.1` with Git 2.53.0 completed
+a synthetic Hotfix `pull_current_branch` through the native sandbox and broker.
+An offline-only #128 test CLI replaced the broker's private DNS and dial paths.
+Git verified two TLS connections (discovery and pack transfer), fast-forwarded
+and left the workspace clean. This covers neither live remotes nor pushes.
 
 ## Historical results: runtime v0.1.0
 
@@ -62,7 +146,16 @@ failures were retained, and complete serial validation passed with the original
 process-exit and cleanup assertions. Run the gates without competing validation
 jobs on the same machine.
 
-## Reproduce the v0.2.0 final gate
+## Full native acceptance gate (blocked)
+
+The commands below retain the native macOS ARM64 and Linux ARM64 gate.
+Record unsupported managed dispatch as a blocker, not a pass or an optional
+skip. Collect [supported-host evidence](#managed-dispatch-platforms) separately.
+
+For candidate rehearsals, use matching CLI and admin builds from the exact
+#128 revision and label the evidence as development-only. For release acceptance,
+first review a published runtime with managed HTTPS and update the version
+checks and provenance together. Do not substitute official v0.2.0.
 
 Use identical exported source bytes on both platforms and independently verified
 platform-specific runtime release artifacts. Unset inherited `PYTHONPATH` before
@@ -80,8 +173,9 @@ export where the Docker daemon can read it; the Tika fixture bind-mounts files
 from the export.
 Set `EXPORT` to the reviewed export, `TRANSIST_BIN` and `TRANSIST_ADMIN_BIN` to
 verified absolute executable paths, and `FIXTURE_BASE` to a fresh existing native
-filesystem directory outside the export and runtime installation. Both binaries
-must report exactly `0.2.0`; no development-runtime fallback is permitted.
+filesystem directory outside the export and runtime installation. The current
+installed harness checks `0.2.0`, which the candidate also reports. Record
+the source revision and binary hashes separately.
 Put the directory containing those same binaries first on `PATH` when running
 the Tika/Qdrant validator. The catalog install runner also needs a native `go`
 on `PATH` that works with an isolated `HOME`.
@@ -91,6 +185,7 @@ exit code and redacted stdout/stderr outside the snapshot:
 
 ```sh
 python3 -B scripts/check_static.py
+python3 -B scripts/check_demo_network.py --transist "$TRANSIST_BIN" --strict
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 python3 -B scripts/check_plugins.py
 python3 -B scripts/check_public_snapshot.py --list
@@ -117,7 +212,7 @@ not an operator's host Python environment.
 From `plugins/ollama.cli/`, also run `go test ./...`, `go test -race ./...` and
 `go vet ./...`: the Python offline runner's smoke does not replace native Go tests.
 Required checks use deterministic provider fixtures; authenticated live-provider
-checks are excluded and need no credentials. [CI](ci.md) remains static-only.
+checks are excluded and need no credentials. [CI](ci.md) runs a focused subset.
 
 ## Evidence required before changing status
 

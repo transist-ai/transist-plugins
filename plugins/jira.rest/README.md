@@ -1,6 +1,16 @@
 # `jira.rest`
 
-Package version: `0.1.0`.
+The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+
+Package version: `0.2.0`.
+
+Replace `your-domain.atlassian.net` in both the step policy and `site_url`
+with your reviewed Jira host. Managed requests require one HTTPS origin and
+matching runtime `HTTPS_PROXY` and `https_proxy` secrets. All calls share
+a 30-second invocation budget, shortened by APP limits. Redirects fail.
+Attachment URLs outside that origin are skipped without sending Jira
+credentials. This excludes downloads requiring a separate CDN or redirect.
+Non-managed calls retain the existing `urllib` transport.
 
 `jira.rest` is a `process` APP plugin that proxies live Jira REST operations.
 Despite the `.rest` suffix (which refers to the upstream Jira REST API it
@@ -11,7 +21,7 @@ over stdio.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:jira.rest@0.1.0` load, and selected action invoke grants for `get_issue`, `search_issues`, `create_issue`, `transition_issue`, or `download_attachments`.
+- Capability grants: adapter invoke, `plugin:jira.rest@0.2.0` load, and selected action invoke grants for `get_issue`, `search_issues`, `create_issue`, `transition_issue`, or `download_attachments`.
 
 The manifest requires `python3` on `PATH`.
 
@@ -85,7 +95,7 @@ records; aggregate attachment-count/byte knobs are not provided.
 Safe normalized handoff example:
 
 ```yaml
-plugin: jira.rest@0.1.0
+plugin: jira.rest@0.2.0
 action: get_issue
 with:
   issue_key: PROJ-123
@@ -186,6 +196,13 @@ Reads attachment metadata from a previously persisted `jira_issue.json`,
 filters by policy, fetches each allowed attachment with the same
 `JIRA_AUTH_HEADER`, and writes bytes plus a JSON manifest to the workspace.
 
+In managed mode the plugin requests [Jira Cloud attachment content](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/#api-rest-api-3-attachment-content-id-get)
+with `redirect=false` for a direct `200`, for example
+`/jira/rest/api/3/attachment/content/10000?redirect=false`. It replaces existing
+`redirect` parameters and keeps the approved HTTPS origin and other query fields.
+A `303` or any other redirect records `fetch_failed` without following `Location`
+or contacting a CDN. Non-managed requests keep the original URL and `urllib` behavior.
+
 Inputs:
 
 - `jira_issue_file`: path to the JSON written by an earlier `get_issue` step
@@ -242,8 +259,7 @@ not preserve arbitrary scratch files for a later action.
 - Python 3
 - `JIRA_AUTH_HEADER` available for live calls (delivered by Transist as the
   process secret binding)
-- installed `transist` binary from:
-  <https://github.com/transist-ai/transist/releases/tag/v0.1.0>
+- the [pinned #128 CLI](../../docs/ci.md#run-locally)
 
 ## Install
 
@@ -273,8 +289,6 @@ Live integration validation is currently manual:
 ## Demo Workflow
 
 ```bash
-transist workflows check --path ./plugins/jira.rest/workflow.yaml
-transist workflows install --path ./plugins/jira.rest/workflow.yaml
-transist workflows check --workflow jira_rest_demo@0.1.0 --output readiness.json
-transist workflows run jira-rest-demo --workflow jira_rest_demo@0.1.0 --readiness-file readiness.json
+# Inspect jira_rest_demo@0.2.0 before replacing the placeholder and reviewing grants.
+transist workflows explain --home "$DEMO_HOME" --path ./plugins/jira.rest/workflow.yaml --format json
 ```

@@ -26,7 +26,7 @@ def main() -> None:
     for declaration in (
         "schema: transist.plugin.v1",
         "id: anthropic",
-        "version: 0.1.1",
+        "version: 0.2.0",
         "adapter: process",
         "default_provider_kind: external",
         "command: plugin.py",
@@ -43,6 +43,7 @@ def main() -> None:
     assert selected is not None, "missing selected payload"
     assert [item.strip() for item in selected[1].split(",")] == [
         "plugin.py",
+        "managed_connect.py",
         "schemas/chat_complete.input.schema.json",
         "schemas/chat_complete.output.schema.json",
     ]
@@ -87,7 +88,7 @@ def main() -> None:
         handshake, response = assert_app_frames(frames, "anthropic")
         assert handshake["type"] == "app.handshake.response.v1"
         assert handshake["protocol_version"] == response["protocol_version"] == "app.v1"
-        assert handshake["plugin"] == {"id": "anthropic", "version": "0.1.1"}
+        assert handshake["plugin"] == {"id": "anthropic", "version": "0.2.0"}
         assert handshake["adapter_kind"] == "process"
         capabilities = {
             "actions": ["chat_complete"],

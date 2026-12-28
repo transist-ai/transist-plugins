@@ -47,6 +47,14 @@ class FreehandTests(unittest.TestCase):
             self.root,
         )
         request["paths"]["workspace_dir"] = str(self.root / "workspace")
+        if payload.get("model", "").startswith("managed-"):
+            request["policy"]["network"] = dict(
+                source="step",
+                mode="managed",
+                allow_hosts=["api.openai.com"],
+                allow_ports=[443],
+                tls_required=True,
+            )
         handshake = {"type": "app.handshake.request.v1", "protocol_version": "app.v1"}
         return "\n".join(map(json.dumps, (handshake, request))) + "\n"
 
@@ -66,6 +74,16 @@ class FreehandTests(unittest.TestCase):
         frames = [json.loads(line) for line in result.stdout.splitlines()]
         return frames, frames[-1]
 
+    def test_managed_proxy(self) -> None:
+        """Forward only for managed calls and reject reflected credentials."""
+        proxy = "http://transist:" + "a" * 64 + "@127.0.0.1:1234"
+        self.env.update(HTTPS_PROXY=proxy, https_proxy=proxy, NO_PROXY="*")
+        self.assertEqual(self.invoke()[1]["status"], "success")
+        self.assertEqual(self.invoke(model="managed-ok")[1]["status"], "success")
+        frames, result = self.invoke(model="managed-reflect")
+        self.assertEqual(result["status"], "failed")
+        self.assertNotIn("a" * 64, json.dumps(frames))
+
     def test_compact_result_and_managed_file_io(self) -> None:
         context = self.root / "managed" / "draft"
         context.write_text("This is managed context.", encoding="utf-8")
@@ -74,7 +92,7 @@ class FreehandTests(unittest.TestCase):
             model="bound-io", context_files=[str(context)], response_file=str(answer)
         )
         self.assertEqual(
-            frames[0]["plugin"], {"id": "freehand.cli", "version": "0.1.1"}
+            frames[0]["plugin"], {"id": "freehand.cli", "version": "0.1.2"}
         )
         self.assertEqual(frames[1]["type"], "app.invoke.progress.v1")
         self.assertEqual(result["status"], "success")
