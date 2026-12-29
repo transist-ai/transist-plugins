@@ -82,8 +82,8 @@ class PublicReleaseTests(unittest.TestCase):
     def test_candidate_contract(self) -> None:
         """Lock changed package pins and require explicit, step-only managed HTTPS."""
         for package, version in {
-            "anthropic": "0.2.0",
-            "openai.compatible": "0.2.0",
+            "anthropic": "0.2.1",
+            "openai.compatible": "0.2.1",
             "jira.rest": "0.2.0",
             "http": "0.2.0",
             "freehand.cli": "0.1.2",

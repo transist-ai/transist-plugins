@@ -149,15 +149,19 @@ class ContractTests(unittest.TestCase):
 
     def test_numeric_and_text_boundaries(self) -> None:
         """Accept inclusive bounds and reject boolean/coerced/out-of-range values."""
-        for field, high in (("max_tokens", 4096), ("timeout_ms", 120000)):
-            for number in (1, high):
+        for field, accepted in (("max_tokens", 4096), ("timeout_ms", 180000)):
+            for number in (1, accepted):
                 plugin.validate_input(INPUT | {field: number})
-            for number in (0, -1, high + 1, True, False, 1.5, "1", None):
+            for number in (0, -1, True, False, 1.5, "1", None):
                 with self.subTest(field=field, number=number):
                     self.assert_error(
                         lambda: plugin.validate_input(INPUT | {field: number}),
                         "validation_error",
                     )
+        self.assert_error(
+            lambda: plugin.validate_input(INPUT | {"max_tokens": 4097}),
+            "validation_error",
+        )
         plugin.validate_input(
             INPUT
             | {
@@ -616,6 +620,8 @@ class ContractTests(unittest.TestCase):
         """Select the minimum action/APP budget and reject invalid APP limits."""
         for action, supplied, expected in (
             (30000, {}, 30000),
+            (180000, {}, 180000),
+            (180000, {"timeout_ms": 150000, "max_timeout_ms": 90000}, 90000),
             (100, {"timeout_ms": 200}, 100),
             (30000, {"timeout_ms": 100}, 100),
             (30000, {"timeout_ms": 200, "max_timeout_ms": 50}, 50),
@@ -685,7 +691,7 @@ class ContractTests(unittest.TestCase):
             code, frames, stderr = run_process_plugin_main(plugin, request())
         self.assertEqual((code, stderr), (0, ""))
         self.assertEqual(len(frames), 2)
-        self.assertEqual(frames[0]["plugin"], {"id": "anthropic", "version": "0.2.0"})
+        self.assertEqual(frames[0]["plugin"], {"id": "anthropic", "version": "0.2.1"})
         self.assertEqual(
             frames[0]["capabilities"],
             {

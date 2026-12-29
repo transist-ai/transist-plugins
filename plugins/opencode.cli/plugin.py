@@ -6,6 +6,7 @@ import fnmatch
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -17,7 +18,7 @@ from gate_review import valid_review_request  # noqa: E402
 
 APP_PROTOCOL = "app.v1"
 PLUGIN_ID = "opencode.cli"
-PLUGIN_VERSION = "0.1.1"
+PLUGIN_VERSION = "0.2.1"
 ACTIONS = ["exec_task"]
 DEFAULT_TIMEOUT_SECONDS = 600
 TIMEOUT_GRACE_SECONDS = 5
@@ -1199,7 +1200,13 @@ def run_command(
             input_payload or {}
         ):
             lean_policy.check_exec(command, env)
-        emit_status_preview(request["invoke_id"], "Launching opencode run...")
+        cwd = command_cwd(request, input_payload)
+        if (input_payload or {}).get("backend") == "embedded":
+            # Resolve dependencies and Bun configuration outside the workspace.
+            cwd = os.path.dirname(command[0])
+            emit_status_preview(request["invoke_id"], "Starting embedded OpenCode...")
+        else:
+            emit_status_preview(request["invoke_id"], "Launching opencode run...")
         if stdin_text and not stdin_text.endswith("\n"):
             stdin_text += "\n"
         first_output = False
@@ -1285,7 +1292,7 @@ def run_command(
         try:
             completed = run_process(
                 command,
-                cwd=command_cwd(request, input_payload),
+                cwd=cwd,
                 env=env,
                 timeout=timeout_seconds,
                 input=stdin_text,
@@ -1307,6 +1314,39 @@ def run_command(
         }
     except FileNotFoundError as err:
         raise BinaryNotFoundError(f"{command[0]} CLI not found in PATH") from err
+
+
+def embedded_command(
+    payload: dict, directory: str, prompt: str
+) -> tuple[list[str], str]:
+    """Prepare a tool-free OpenRouter request for the host SDK over stdin."""
+    model = payload.get("model") or ""
+    if not model.startswith("openrouter/") or not model.split("/", 1)[1].strip():
+        raise ValueError("embedded OpenCode requires openrouter/<model-id>")
+    for key in (
+        "agent",
+        "share",
+        "extra_args",
+        "dangerously_skip_permissions",
+        "permission",
+        "allowed_tools",
+        "denied_tools",
+    ):
+        if payload.get(key) is not None and payload[key] is not False:
+            raise ValueError(f"embedded OpenCode does not support {key}")
+    binary = shutil.which("transist-opencode-bun")
+    if not binary or not os.path.isabs(binary):
+        raise BinaryNotFoundError("Install transist-opencode-bun on an absolute PATH")
+    helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "embedded.mjs")
+    return [binary, "--no-install", "--no-env-file", helper], json.dumps(
+        {
+            "directory": directory,
+            "prompt": prompt,
+            "model": model.split("/", 1)[1],
+            "variant": effective_variant(payload),
+            "title": payload.get("session_title"),
+        }
+    )
 
 
 def _handle_request(request):
@@ -1365,9 +1405,14 @@ def _handle_request(request):
         for extra_arg in input_payload.get("extra_args") or []:
             command.append(str(extra_arg))
         command.append(prompt)
+        embedded = input_payload.get("backend") == "embedded"
+        stdin_text = None
+        if embedded:
+            command, stdin_text = embedded_command(input_payload, repo_cwd, prompt)
         command_result = run_command(
             request,
             command,
+            stdin_text=stdin_text,
             input_payload=input_payload,
             env_overrides={
                 "XDG_DATA_HOME": opencode_data_dir,
@@ -1382,8 +1427,10 @@ def _handle_request(request):
         share_url = str(command_result.get("share_url") or "").strip()
         usage = command_result.get("usage")
         export_details = None
-        if session_id and (
-            not response_text or (input_payload.get("share") and not share_url)
+        if (
+            not embedded
+            and session_id
+            and (not response_text or (input_payload.get("share") and not share_url))
         ):
             export_payload = export_session_data(
                 session_id,
@@ -1400,7 +1447,7 @@ def _handle_request(request):
             if not share_url:
                 share_url = str(export_details.get("share_url") or "").strip()
         if usage:
-            if not export_details and session_id:
+            if not embedded and not export_details and session_id:
                 export_payload = export_session_data(
                     session_id,
                     repo_cwd,

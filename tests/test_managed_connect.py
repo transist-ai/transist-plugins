@@ -221,7 +221,8 @@ class TransportTests(unittest.TestCase):
         for marker in (PASSWORD, BASIC, "Bearer fixture"):
             self.assertNotIn(marker, run.stdout)
         frames = [json.loads(line) for line in run.stdout.splitlines()]
-        self.assertEqual(frames[0]["plugin"], {"id": name, "version": "0.2.0"})
+        version = "0.2.1" if name in {"anthropic", "openai.compatible"} else "0.2.0"
+        self.assertEqual(frames[0]["plugin"], {"id": name, "version": version})
         return frames[-1]
 
     http = dict(

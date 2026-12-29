@@ -311,7 +311,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         """Verify listing/inspection identity and the installed selected file set."""
         listing = self.cli(home, "plugins", "list").stdout
         self.assertIn("anthropic", listing)
-        self.assertIn("0.2.0", listing)
+        self.assertIn("0.2.1", listing)
         inspection = self.cli(home, "plugins", "inspect", "anthropic").stdout
         self.assertIn("chat_complete", inspection)
         manifests = list((home / "plugins").rglob("plugin.yaml"))
@@ -345,7 +345,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         path = self.source / f"{name}.yaml"
         path.write_text(
             f"schema: transist.flow.v1\nid: {name}\nversion: 0.1.0\n"
-            'plugins: {anthropic: "0.2.0"}\nnetwork: {mode: none}\n'
+            'plugins: {anthropic: "0.2.1"}\nnetwork: {mode: none}\n'
             + "steps: "
             + json.dumps(
                 [
@@ -771,7 +771,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(
             fragment["workflow_grants"],
-            [{"workflow": "anthropic_demo@0.2.0", "use": ["suggested-anthropic_demo"]}],
+            [{"workflow": "anthropic_demo@0.2.1", "use": ["suggested-anthropic_demo"]}],
         )
         policy.write_text(yaml.safe_dump(fragment))
         settings["policy"]["sources"] = ["demo.yaml"]
@@ -789,7 +789,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             self.home,
             "workflows",
             "check",
-            "anthropic_demo@0.2.0",
+            "anthropic_demo@0.2.1",
             "--live",
             *inputs,
         )
@@ -798,7 +798,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             self.home,
             "workflows",
             "check",
-            "anthropic_demo@0.2.0",
+            "anthropic_demo@0.2.1",
             ok=False,
         )
         self.assertNotEqual(json.loads(unbound.stdout)["status"], "ready")
@@ -906,7 +906,7 @@ class InstalledWorkflowTests(unittest.TestCase):
     def uninstall(self, home: pathlib.Path) -> None:
         """Uninstall the version and verify registry and inspection removal."""
         settle_runs(home, lambda *args: self.cli(home, *args).stdout)
-        self.cli(home, "plugins", "uninstall", "anthropic", "--version", "0.2.0")
+        self.cli(home, "plugins", "uninstall", "anthropic", "--version", "0.2.1")
         self.assertNotIn("anthropic", self.cli(home, "plugins", "list").stdout)
         self.assertNotEqual(
             self.cli(home, "plugins", "inspect", "anthropic", ok=False).returncode, 0
@@ -915,7 +915,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         scan_home(home)
 
     def test_trusted_lifecycle(self) -> None:
-        """Check the 0.2.0 plugin with a 0.1.0 fixture workflow and reject tampering."""
+        """Check the 0.2.1 plugin with a 0.1.0 fixture workflow and reject tampering."""
         key, trust = self.root / "signing.key", self.root / "trust.pub"
         self.command(
             self.admin,
@@ -959,7 +959,7 @@ class InstalledWorkflowTests(unittest.TestCase):
             "--trusted-execution",
             ok=False,
         )
-        self.assertNotEqual(unsigned.returncode, 0, "unsigned 0.2.0 plugin installed")
+        self.assertNotEqual(unsigned.returncode, 0, "unsigned 0.2.1 plugin installed")
         self.assertNotIn("anthropic", self.cli(unsigned_home, "plugins", "list").stdout)
         signature = self.root / "anthropic.sig"
         self.command(
@@ -967,7 +967,7 @@ class InstalledWorkflowTests(unittest.TestCase):
         )
         signed = json.loads(signature.read_text())
         self.assertEqual(signed["schema"], "transist.signature.v1")
-        self.assertEqual(signed["subject"]["version"], "0.2.0")
+        self.assertEqual(signed["subject"]["version"], "0.2.1")
         self.command(
             self.admin,
             "plugin",

@@ -2,7 +2,7 @@
 
 The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
 
-`anthropic@0.2.0` is an external APP/process plugin exposing `chat_complete`
+`anthropic@0.2.1` is an external APP/process plugin exposing `chat_complete`
 through the native, non-streaming Anthropic Messages API. Requires Python 3.10+
 on a Unix platform with `SIGALRM`/`setitimer`. Uses only the standard library,
 with no SDK, sibling runtime dependency, child process or temporary storage.
@@ -17,7 +17,7 @@ with no SDK, sibling runtime dependency, child process or temporary storage.
 | Message `role` | `user` or `assistant`; conversation must start and end with `user` |
 | Message `content` | Nonblank string, at most 65,536 UTF-8 bytes; mapped to one native text block |
 | `max_tokens` | Integer 1–4096 (booleans rejected), default 256 |
-| `timeout_ms` | Integer 1–120000, default 30000; transport budget only |
+| `timeout_ms` | Positive integer, default 30000; shorter runtime deadlines take precedence |
 | `base_url` | Origin only, default `https://api.anthropic.com` |
 | `secret_refs` | If supplied, exactly `[ANTHROPIC_API_KEY]`; required in workflows |
 
@@ -70,7 +70,7 @@ whitespace-bearing, control-bearing or non-ASCII credentials fail with
 
 ## Runtime Capabilities And Endpoints
 
-- Adapter: `process`; plugin `anthropic@0.2.0`; action `chat_complete`, invoked as
+- Adapter: `process`; plugin `anthropic@0.2.1`; action `chat_complete`, invoked as
   `process:anthropic/chat_complete`; provider kind: `external`. A local-only run
   cannot dispatch this action.
 - Governed policy must grant this version-pinned plugin/action, resolution and
@@ -260,7 +260,7 @@ keeping test evidence.
 
 ## Demo workflow
 
-`workflow.yaml` defines `anthropic_demo@0.2.0`, pinned to `anthropic: 0.2.0`, with
+`workflow.yaml` defines `anthropic_demo@0.2.1`, pinned to `anthropic: 0.2.1`, with
 required `model` and `prompt` inputs and a fixed system instruction. Only
 the `ask` step declares network access, to `api.anthropic.com:443`.
 It binds `ANTHROPIC_API_KEY` through `with.secret_refs`. Configure that runtime
@@ -290,9 +290,9 @@ transist --home ./demo-home workflows check --path ./workflow.yaml \
 # Review and load the bound report.policy_suggestion as described above.
 # Repeat the source check before installing.
 transist --home ./demo-home workflows install --path ./workflow.yaml --approve
-transist --home ./demo-home workflows check anthropic_demo@0.2.0 --live \
+transist --home ./demo-home workflows check anthropic_demo@0.2.1 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
-transist --home ./demo-home workflows run anthropic_demo@0.2.0 --run-ref anthropic-demo \
+transist --home ./demo-home workflows run anthropic_demo@0.2.1 --run-ref anthropic-demo \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./demo-home runs show anthropic-demo
 ```
@@ -325,7 +325,7 @@ transist-admin plugin sign . --private-key-file ../anthropic-demo-release/signin
   --output ../anthropic.sig
 transist-admin plugin verify . --signature ../anthropic.sig \
   --trust-root-file ../anthropic-demo-release/trust.pub
-transist-admin workflow package ./workflow.yaml --version 0.2.0 \
+transist-admin workflow package ./workflow.yaml --version 0.2.1 \
   --private-key-file ../anthropic-demo-release/signing.key \
   --output ../anthropic-demo-release/workflow-package
 transist --home ./governed-home home init --mode governed
@@ -348,13 +348,13 @@ supply the same external credential/model/prompt. Check and apply only eligible
 missing authority using the exact bound inputs:
 
 ```sh
-transist --home ./governed-home workflows check anthropic_demo@0.2.0 --live \
+transist --home ./governed-home workflows check anthropic_demo@0.2.1 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 # If needed, review the bound source fragment and recheck the installed version.
-transist --home ./governed-home workflows check anthropic_demo@0.2.0 --live \
+transist --home ./governed-home workflows check anthropic_demo@0.2.1 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 # Only after status is ready:
-transist --home ./governed-home workflows run anthropic_demo@0.2.0 \
+transist --home ./governed-home workflows run anthropic_demo@0.2.1 \
   --run-ref anthropic-trusted-demo --trusted-execution \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./governed-home runs show anthropic-trusted-demo
@@ -363,8 +363,8 @@ transist --home ./governed-home runs show anthropic-trusted-demo
 To uninstall a version, select the home explicitly:
 
 ```sh
-transist --home ./demo-home plugins uninstall anthropic --version 0.2.0
-transist --home ./governed-home plugins uninstall anthropic --version 0.2.0
+transist --home ./demo-home plugins uninstall anthropic --version 0.2.1
+transist --home ./governed-home plugins uninstall anthropic --version 0.2.1
 ```
 
 Failed resumable runs can still pin the package. If removal reports a run pin,
@@ -406,7 +406,7 @@ Anthropic credentials.
 | Oversized request / HTTP 413 (`validation_error`) | Reduce prompt/history: 64 messages, 65,536 UTF-8 bytes per text field and 256 KiB for the serialized body are independent limits. Raising `max_tokens` does not increase them. |
 | HTTP 429 (`rate_limit_error`) | Check workspace rate/spend limits, reduce concurrency and configure bounded workflow backoff. The plugin does not retry. |
 | HTTP 500/503/529 (`tool_execution_error`) | Provider failure/overload; check provider status and use bounded workflow retries if appropriate. No raw provider body is exposed. |
-| `timeout_error` / HTTP 408 or 504 | Check connectivity and provider latency. Adjust action timeout up to 120000 ms and any tighter APP limits; all phases share one deadline. |
+| `timeout_error` / HTTP 408 or 504 | Check connectivity and provider latency. Review the action timeout and any tighter APP limits; all phases share one deadline. |
 | `configuration_error` / capability denial | Check step-only managed policy, exact host/port/TLS and input-bound grants. |
 | `transport_error` | Check broker availability, target TLS trust and the approved tunnel. |
 | `protocol_error` | The response must contain nonblank projected text within 1 MiB. Tool-use/pause continuations are unsupported; use the P0 non-streaming text contract. |

@@ -1,4 +1,4 @@
-# `openai.compatible` (0.2.0)
+# `openai.compatible` (0.2.1)
 
 The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
 
@@ -58,8 +58,8 @@ not guarantee that a nonempty visible answer will fit.
 Version `0.1.1` adds this support; preceding published `0.1.0` packages do
 not accept `max_completion_tokens`. Validate changed bytes in an isolated home;
 do not overwrite an installed payload or reuse its preceding publisher signature.
-`timeout_ms` defaults to 30000
-(maximum 120000). At most 64 messages, 64 KiB per message, 256 KiB
+`timeout_ms` must be a positive integer and defaults to 30000.
+Shorter runtime deadlines take precedence. At most 64 messages, 64 KiB per message, 256 KiB
 serialized request and 1 MiB response are accepted. Unknown fields fail.
 Success returns `response_text`, optionally `finish_reason`, `response_id`,
 and `response_model`. Provider token counts, when complete, appear in APP
@@ -105,7 +105,7 @@ key or provider credential ships with the example.
 
 ## Supplied workflow
 
-`workflow.yaml` supplies `openai_compatible_demo@0.2.0`, pinned to plugin 0.2.0.
+`workflow.yaml` supplies `openai_compatible_demo@0.2.1`, pinned to plugin 0.2.1.
 Only `model` and `prompt` are required. The default endpoint is OpenRouter;
 the demo selects `max_completion_tokens: 256`, requiring a compatible model.
 when overriding `base_url`, edit the demo's step-scoped network allowlist to
@@ -121,9 +121,9 @@ transist --home "$DEMO_HOME" workflows check --path plugins/openai.compatible/wo
   --input model=your-model --input prompt=hello --format json
 # Review report.policy_suggestion, load the exact grants and repeat the source check.
 transist --home "$DEMO_HOME" workflows install --path plugins/openai.compatible/workflow.yaml --approve
-transist --home "$DEMO_HOME" workflows check openai_compatible_demo@0.2.0 --input model=your-model --input prompt=hello --live
+transist --home "$DEMO_HOME" workflows check openai_compatible_demo@0.2.1 --input model=your-model --input prompt=hello --live
 # Only after ready; this sends a live request.
-transist --home "$DEMO_HOME" workflows run openai_compatible_demo@0.2.0 --input model=your-model --input prompt=hello
+transist --home "$DEMO_HOME" workflows run openai_compatible_demo@0.2.1 --input model=your-model --input prompt=hello
 ```
 
 Enable process secret delivery in that home's `config.yaml` before readiness

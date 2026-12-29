@@ -77,17 +77,42 @@ class ProviderContractTests(unittest.TestCase):
             {"model": "x" * 257},
             {"max_tokens": True},
             {"max_tokens": 4097},
-            {"timeout_ms": 120001},
+            *({"timeout_ms": n} for n in (0, -1, True, False, 1.5, "1", None)),
         ]
         for change in cases:
-            with self.subTest(change=str(change)[:80]), self.assertRaises(
-                plugin.PluginError
-            ) as raised:
+            with (
+                self.subTest(change=str(change)[:80]),
+                self.assertRaises(plugin.PluginError) as raised,
+            ):
                 plugin.validate_input(INPUT | change)
             self.assertEqual(raised.exception.code, "validation_error")
         large = INPUT | {"messages": [{"role": "user", "content": "x" * 65000}] * 5}
         with self.assertRaises(plugin.PluginError):
             plugin.validate_input(large)
+
+    def test_timeout_selection(self) -> None:
+        """Allow long requests while respecting both runtime deadlines."""
+        request = {
+            "invoke_id": "test",
+            "action": "chat_complete",
+            "input": INPUT | {"timeout_ms": 180000},
+            "policy": POLICY,
+        }
+        for limits, expected in (
+            ({}, 180000),
+            ({"timeout_ms": 150000}, 150000),
+            ({"timeout_ms": 150000, "max_timeout_ms": 90000}, 90000),
+        ):
+            with (
+                mock.patch.dict(plugin.os.environ, {plugin.SECRET_NAME: "fixture"}),
+                mock.patch.object(
+                    plugin,
+                    "perform_request",
+                    return_value=json.dumps(RESPONSE).encode(),
+                ) as dispatch,
+            ):
+                self.assertEqual(plugin.invoke(request | limits)["status"], "success")
+                self.assertEqual(dispatch.call_args.args[2], expected)
 
     def test_token_limit_schema_and_request_mapping(self) -> None:
         """Forward only the selected token parameter; retain the legacy default."""
@@ -184,8 +209,11 @@ class ProviderContractTests(unittest.TestCase):
                 ("max_tokens", "failed"),
                 ("max_completion_tokens", "success"),
             ):
-                with self.subTest(field=field), mock.patch.dict(
-                    plugin.os.environ, {plugin.SECRET_NAME: "offline-fixture-key"}
+                with (
+                    self.subTest(field=field),
+                    mock.patch.dict(
+                        plugin.os.environ, {plugin.SECRET_NAME: "offline-fixture-key"}
+                    ),
                 ):
                     result = plugin.invoke(
                         {
@@ -315,9 +343,10 @@ class ProviderContractTests(unittest.TestCase):
                 RESPONSE | {"choices": [{"message": {"role": "user", "content": "hi"}}]}
             ).encode(),
         ):
-            with self.subTest(body=body), self.assertRaises(
-                plugin.PluginError
-            ) as raised:
+            with (
+                self.subTest(body=body),
+                self.assertRaises(plugin.PluginError) as raised,
+            ):
                 plugin.parse_response(body)
             self.assertEqual(raised.exception.code, "protocol_error")
 

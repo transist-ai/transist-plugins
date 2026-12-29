@@ -67,7 +67,7 @@ At `70aafeb`, Bubblewrap could not mount `/proc` in the [hosted GNU job](https:/
 The CI-only follow-up `cc127a6` requires green [#128 assurance checks](https://github.com/transist-ai/transist/pull/128/checks)
 before adoption.
 
-`anthropic`, `openai.compatible`, `http` and `jira.rest` at `0.2.0` use
+`anthropic` and `openai.compatible` at `0.2.1`, plus `http` and `jira.rest` at `0.2.0`, use
 the broker only for managed steps. They require the runtime's matching
 `HTTPS_PROXY` and `https_proxy`, connect only to its numeric loopback address,
 and authenticate HTTP/1.1 CONNECT before sending TLS. The broker resolves the
