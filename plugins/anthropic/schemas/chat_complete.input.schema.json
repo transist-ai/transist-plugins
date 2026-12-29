@@ -13,7 +13,7 @@
       "items": {"$ref": "#/$defs/message"}
     },
     "max_tokens": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 256},
-    "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 120000, "default": 30000},
+    "timeout_ms": {"type": "integer", "minimum": 1, "default": 30000},
     "base_url": {"type": "string", "minLength": 1, "default": "https://api.anthropic.com", "description": "Runtime validates an HTTPS origin, or HTTP literal loopback/localhost origin; no path except /, userinfo, query or fragment."},
     "secret_refs": {"type": "array", "const": ["ANTHROPIC_API_KEY"]}
   },

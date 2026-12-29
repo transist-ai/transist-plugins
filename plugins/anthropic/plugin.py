@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import managed_connect  # noqa: E402
 
 PLUGIN_ID = "anthropic"
-PLUGIN_VERSION = "0.2.0"
+PLUGIN_VERSION = "0.2.1"
 SECRET_NAME = "ANTHROPIC_API_KEY"
 MAX_REQUEST = 256 * 1024
 MAX_RESPONSE = 1024 * 1024
@@ -172,13 +172,12 @@ def validate_input(value: Any) -> tuple[Endpoint, bytes, int]:
         raise PluginError(
             "validation_error", "conversation must start and end with user"
         )
-    for name, default, maximum in (
-        ("max_tokens", 256, 4096),
-        ("timeout_ms", 30000, 120000),
-    ):
-        number = value.get(name, default)
-        if type(number) is not int or not 1 <= number <= maximum:
-            raise PluginError("validation_error", f"invalid {name}")
+    max_tokens = value.get("max_tokens", 256)
+    if type(max_tokens) is not int or not 1 <= max_tokens <= 4096:
+        raise PluginError("validation_error", "invalid max_tokens")
+    timeout_ms = value.get("timeout_ms", 30000)
+    if type(timeout_ms) is not int or timeout_ms < 1:
+        raise PluginError("validation_error", "invalid timeout_ms")
     endpoint = parse_endpoint(value.get("base_url", "https://api.anthropic.com"))
     payload = {
         "model": model,
@@ -189,7 +188,7 @@ def validate_input(value: Any) -> tuple[Endpoint, bytes, int]:
             }
             for item in messages
         ],
-        "max_tokens": value.get("max_tokens", 256),
+        "max_tokens": max_tokens,
         "stream": False,
     }
     if "system" in value:
@@ -199,7 +198,7 @@ def validate_input(value: Any) -> tuple[Endpoint, bytes, int]:
     )
     if len(body) > MAX_REQUEST:
         raise PluginError("validation_error", "request exceeds size limit")
-    return endpoint, body, value.get("timeout_ms", 30000)
+    return endpoint, body, timeout_ms
 
 
 def check_policy(endpoint: Endpoint, policy: Any) -> bool:

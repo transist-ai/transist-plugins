@@ -14,7 +14,7 @@ from file_io import data_path, read_bytes, write_bytes  # noqa: E402
 import managed_connect  # noqa: E402
 
 PLUGIN_ID = "openai.compatible"
-PLUGIN_VERSION = "0.2.0"
+PLUGIN_VERSION = "0.2.1"
 SECRET_NAME = "OPENAI_COMPATIBLE_API_KEY"
 MAX_REQUEST = 256 * 1024
 MAX_RESPONSE = 1024 * 1024
@@ -123,26 +123,25 @@ def validate_input(value, request=None):
     token_field = (
         "max_completion_tokens" if "max_completion_tokens" in value else "max_tokens"
     )
-    for name, default, maximum in (
-        (token_field, 256, 4096),
-        ("timeout_ms", 30000, 120000),
-    ):
-        number = value.get(name, default)
-        if type(number) is not int or not 1 <= number <= maximum:
-            raise PluginError("validation_error", f"invalid {name}")
+    max_tokens = value.get(token_field, 256)
+    if type(max_tokens) is not int or not 1 <= max_tokens <= 4096:
+        raise PluginError("validation_error", f"invalid {token_field}")
+    timeout_ms = value.get("timeout_ms", 30000)
+    if type(timeout_ms) is not int or timeout_ms < 1:
+        raise PluginError("validation_error", "invalid timeout_ms")
     endpoint = parse_endpoint(value.get("base_url"))
     body = json.dumps(
         {
             "model": model,
             "messages": messages,
-            token_field: value.get(token_field, 256),
+            token_field: max_tokens,
             "stream": False,
         },
         ensure_ascii=False,
     ).encode("utf-8")
     if len(body) > MAX_REQUEST:
         raise PluginError("validation_error", "request exceeds size limit")
-    return endpoint, body, value.get("timeout_ms", 30000)
+    return endpoint, body, timeout_ms
 
 
 def parse_endpoint(raw):
@@ -425,6 +424,12 @@ def invoke(request):
             raise PluginError("validation_error", "unsupported action")
         endpoint, body, timeout = validate_input(request.get("input"), request)
         check_policy(endpoint, request.get("policy"))
+        for field in ("timeout_ms", "max_timeout_ms"):
+            if field in request:
+                limit = request[field]
+                if type(limit) is not int or limit < 1:
+                    raise PluginError("validation_error", "invalid APP timeout")
+                timeout = min(timeout, limit)
         secret = os.environ.get(SECRET_NAME)
         if not secret or any(c in secret for c in "\r\n"):
             raise PluginError("secret_resolution_error", "API key unavailable")

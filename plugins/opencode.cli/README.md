@@ -1,6 +1,30 @@
 # `opencode.cli`
 
-Package version: `0.1.1`.
+Package version: `0.2.1`.
+
+## Embedded setup
+
+`backend: embedded` runs a single OpenRouter prompt with tools denied. The
+SDK routes calls in memory instead of starting the CLI's local TCP server.
+The default `backend: cli` keeps the existing CLI behavior. Both require
+the manifest prerequisites. Embedded mode also requires a trusted directory
+on `PATH` with a Bun executable named `transist-opencode-bun` and a sibling
+`node_modules/@opencode/sdk`. For example, on Apple Silicon:
+
+```sh
+prefix="$HOME/tools/transist-opencode-sdk"
+npm install --prefix "$prefix" --ignore-scripts --save-exact @oven/bun-darwin-aarch64@1.3.14 @opencode/sdk@2.5.1
+ln -s node_modules/@oven/bun-darwin-aarch64/bin/bun "$prefix/transist-opencode-bun"
+export PATH="$prefix:$PATH"
+```
+
+Keep the prefix outside the workspace. Review and retain its lockfile.
+The plugin checks this optional dependency at invocation. It sends the prompt
+over stdin and uses the workspace as the SDK location. Set `model` to
+`openrouter/<model-id>` and bind `OPENROUTER_KEY_PERSONAL`. CLI arguments,
+sharing, agent selection and custom permission settings are unsupported.
+SDK initialization may probe other endpoints; keep managed egress restricted
+to `openrouter.ai:443`.
 
 ## Gate decision metadata
 
@@ -148,7 +172,7 @@ OpenCode runs through `opencode run`.
 ## Runtime Capabilities And Endpoints
 
 - Adapter: `process`.
-- Capability grants: adapter invoke, `plugin:opencode.cli@0.1.1` load, and `action:opencode.cli@0.1.1/exec_task` invoke.
+- Capability grants: adapter invoke, `plugin:opencode.cli@0.2.1` load, and `action:opencode.cli@0.2.1/exec_task` invoke.
 
 The manifest requires `python3` and `opencode` on `PATH`. Optional demo `model`,
 `reasoning_effort`, `variant`, and `agent` inputs may be omitted:
@@ -383,6 +407,6 @@ python3 ./plugins/opencode.cli/tests/live.py
 ## Demo Workflow
 
 ```bash
-# Inspect opencode_cli_demo@0.2.0 without launching OpenCode.
+# Inspect opencode_cli_demo@0.2.2 without launching OpenCode.
 transist workflows explain --home "$DEMO_HOME" --path ./plugins/opencode.cli/workflow.yaml --format json
 ```

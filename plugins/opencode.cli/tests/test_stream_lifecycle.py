@@ -54,6 +54,47 @@ class StreamLifecycleTests(unittest.TestCase):
         self.assertEqual(result["share_url"], "https://example.invalid/share")
         self.assertEqual(set(threads), {threading.get_ident()})
 
+    def test_embedded_reply_and_usage_do_not_launch_cli_export(self) -> None:
+        self.request["input"].update(
+            backend="embedded", model="openrouter/example/model"
+        )
+
+        def runner(command: list, **kwargs) -> subprocess.CompletedProcess:
+            self.assertEqual(command[0], "/tools/transist-opencode-bun")
+            self.assertEqual(kwargs["cwd"], "/tools")
+            body = json.loads(kwargs["input"])
+            self.assertEqual(body["model"], "example/model")
+            self.assertEqual(body["directory"], self.tmp.name)
+            self.assertIn("fixture", body["prompt"])
+            events = [
+                {"type": "text", "sessionID": "s", "part": {"text": "OK"}},
+                {"type": "step_finish", "part": {"tokens": {"input": 2, "output": 1}}},
+            ]
+            for event in events:
+                kwargs["on_line"]("stdout", json.dumps(event) + "\n")
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with resolved_runtime_temp_environment(ROOT) as env, mock.patch.dict(
+            os.environ, env
+        ), mock.patch.object(
+            self.module.shutil, "which", return_value="/tools/transist-opencode-bun"
+        ):
+            _, frames, _ = run_process_plugin_main(
+                self.module,
+                self.request,
+                [mock.patch.object(self.module, "run_process", side_effect=runner)],
+            )
+        self.assertEqual(frames[-1]["status"], "success", frames[-1])
+        self.assertEqual(frames[-1]["usage"]["total_tokens"], 3)
+
+    def test_embedded_rejects_cli_options(self) -> None:
+        with self.assertRaisesRegex(ValueError, "extra_args"):
+            self.module.embedded_command(
+                {"model": "openrouter/test", "extra_args": ["--share"]},
+                self.tmp.name,
+                "x",
+            )
+
     def test_export_cleanup_failure_fails_invocation(self) -> None:
         err = self.module.CleanupUnconfirmedError.__new__(
             self.module.CleanupUnconfirmedError
@@ -79,7 +120,7 @@ class StreamLifecycleTests(unittest.TestCase):
                 [mock.patch.object(self.module, "run_process", side_effect=runner)],
             )
         self.assertEqual((code, stderr), (0, ""))
-        self.assertEqual(frames[0]["plugin"]["version"], "0.1.1")
+        self.assertEqual(frames[0]["plugin"]["version"], "0.2.1")
         result = frames[-1]
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["error"]["code"], "protocol_error")

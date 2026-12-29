@@ -1,6 +1,6 @@
 schema: transist.plugin.v1
 id: opencode.cli
-version: 0.1.1
+version: 0.2.1
 adapter: process
 entrypoint:
   type: process
@@ -15,7 +15,7 @@ prerequisites:
     - name: python3
     - name: opencode
 package:
-  files: [plugin.py, gate_review.py, lean_policy.py, process_lifecycle.py, process_runner.py, schemas/gate-decision.schema.json, schemas/exec_task.input.schema.json, schemas/exec_task.output.schema.json]
+  files: [plugin.py, embedded.mjs, gate_review.py, lean_policy.py, process_lifecycle.py, process_runner.py, schemas/gate-decision.schema.json, schemas/exec_task.input.schema.json, schemas/exec_task.output.schema.json]
 actions:
   - name: exec_task
     input_schema: schemas/exec_task.input.schema.json
