@@ -1,6 +1,6 @@
 # `github.copilot.cli`
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 The isolated macOS `gh copilot` probe reached compliant CONNECT only for
 `api.github.com`. Other destinations, TLS completion and provider access
@@ -172,7 +172,7 @@ Provider-specific reasoning/cache details are retained in the `usage.json`
 artifact hint, when usage is available.
 
 The shared offline installed-demo regression targets required-only input
-binding and explicit model/effort options with the #128 candidate and a local fixture:
+binding and explicit model/effort options with Transist v0.3.0 and a local fixture:
 `python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py`. It uses disposable
 homes and mocks provider commands, without a live GitHub request.
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).
@@ -274,7 +274,7 @@ The file-oriented inputs such as `context_files`, `response_file`,
 
 - absolute paths
 - `run://...` for invocation-local scratch under `InvokePaths.run_root`, private
-  staging in Transist v0.1.0 that is removed after the invocation
+  staging in Transist v0.3.0 that is removed after the invocation
 - `repo://...` for files under the runtime-owned canonical workspace's
   `.transist/...`
 
@@ -376,7 +376,7 @@ levels.
 - `gh` available in `PATH`
 - GitHub Copilot CLI available through `gh copilot`
 - a ready GitHub/Copilot auth state
-- the [pinned #128 CLI](../../docs/ci.md#run-locally)
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline)
 
 ## Environment Variables
 

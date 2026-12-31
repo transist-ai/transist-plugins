@@ -1,11 +1,11 @@
 # `github.cli`
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 The demo targets public GitHub API only. An isolated `gh api` 2.86.0 probe
 confirmed CONNECT and SNI, not successful TLS or `gh pr list` acceptance.
 
-## Managed file data (Transist v0.1.0)
+## Managed file data (Transist v0.3.0)
 
 PR title/Jira/body inputs, `response_plan_file`, `state_file` and `output_file`
 accept runtime-staged absolute document paths. Allowed absolute paths,
@@ -175,7 +175,7 @@ Those file handoff paths also support:
 
 - absolute paths
 - `run://...` for invocation-local scratch under `InvokePaths.run_root`, private
-  staging in Transist v0.1.0 that is removed after the invocation
+  staging in Transist v0.3.0 that is removed after the invocation
 - `repo://...` for files under the runtime-owned canonical workspace's
   `.transist/...`
 
@@ -430,7 +430,7 @@ the full GitHub API surface.
 - authenticated GitHub CLI session for live operations
 - repository context for commands that omit `repo`
 - declare the target repository as the Transist workspace
-- the [pinned #128 CLI](../../docs/ci.md#run-locally)
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline)
 
 ## Install
 

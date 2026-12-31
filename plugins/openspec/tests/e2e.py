@@ -72,13 +72,13 @@ class InstalledWorkflowTests(unittest.TestCase):
         binary = runtime_binary()
         self.assertIsNotNone(
             binary,
-            "Install Transist 0.1.0 on PATH or set TRANSIST_BIN to its executable",
+            "Set TRANSIST_BIN to the verified Transist v0.3.0 executable",
         )
         version = subprocess.run(
             [binary, "--version"], capture_output=True, text=True, timeout=10
         )
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout.strip(), "transist 0.2.0")
+        self.assertEqual(version.stdout.strip(), "transist 0.3.0")
         with disposable_directory() as temp, ExitStack() as cleanup:
             root = pathlib.Path(temp).resolve()
             home, workspace = root / "home", root / "workspace"

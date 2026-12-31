@@ -1,11 +1,11 @@
 # `cursor.cli`
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 **Blocked client:** Cursor Agent `2026.12.10-878bda3` sent authenticated
 `CONNECT api2.cursor.sh:443 HTTP/1.1` with `Host: api2.cursor.sh` instead
 of `Host: api2.cursor.sh:443` on macOS, with `NODE_USE_ENV_PROXY=0` and `1`.
-Runtime #128 rejects it. Use a client that sends the complete matching
+Transist v0.3.0 rejects it. Use a client that sends the complete matching
 authority. The restricted demo deliberately fails closed on this build.
 
 Package version: `0.1.1`.
@@ -293,7 +293,7 @@ File-oriented inputs and outputs such as `context_files`, `response_file`,
 - absolute paths subject to exact approved filesystem access
 - `repo://...` under `<workspace>/.transist/...`
 - `run://...` under `InvokePaths.run_root`, which is private invocation staging
-  in Transist v0.1.0 and is removed after the invocation
+  in Transist v0.3.0 and is removed after the invocation
 
 Use root managed documents for workflow-owned drafts and handoffs needed across
 steps, manual-gate revisions, retries or resume. Supply prior revisions explicitly
@@ -338,7 +338,7 @@ as `--yolo`) auto-approves non-denied tool calls. The plugin defaults `force` to
 - `agent` or `cursor-agent` available in `PATH`, or `CURSOR_AGENT_PATH` set
 - for `exec_task`, a `CURSOR_API_KEY` available through the runtime secret store and permitted for process delivery
 - for `exec_task_cli`, a working Cursor CLI login reachable under the exact approved governed filesystem policy
-- the [pinned #128 CLI](../../docs/ci.md#run-locally) and a compliant client
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline) and a compliant client
 
 ## Runtime-Owned Invocation Environment
 
@@ -407,8 +407,8 @@ python3 -B plugins/cursor.cli/tests/e2e_lifecycle.py \
 ```
 
 `--transist` is required (`TRANSIST_BIN` is also accepted); a missing binary is
-a failure, with no PATH lookup or fallback. The harness checks `0.2.0`;
-verify the candidate revision separately.
+a failure, with no PATH lookup or fallback. The harness checks `0.3.0`;
+verify the release artifacts separately.
 `--candidate-lifecycle` explicitly selects the Step-1 post-terminal contract;
 version strings never select behavior. The optional baseline runs independently
 in fresh homes and expects the old generic lingering-boundary timeout/exit 124.

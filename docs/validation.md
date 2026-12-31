@@ -2,34 +2,31 @@
 
 ## Status: full adoption blocked
 
-The full catalog requires unreleased [runtime #128](compatibility.md#managed-https-candidate-128)
-at `cc127a654747e5091766f3781ecdb2177af8756b`. The published v0.2.0
-runtime is a schema baseline only. A compatible runtime release and complete
-native acceptance evidence are still outstanding.
+The catalog targets [Transist v0.3.0](compatibility.md#public-runtime-baseline)
+at `7e6ee5322efc0b383254d3408c98c4bda722d102`. The release supports managed
+HTTPS. Complete native catalog acceptance is still outstanding.
 
 ## Managed dispatch platforms
 
-The [#128 host contract](https://github.com/transist-ai/transist/blob/cc127a654747e5091766f3781ecdb2177af8756b/docs/public/reference/network-policy.md#host-and-client-requirements)
+The [v0.3.0 host contract](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/network-policy.md#host-and-client-requirements)
 supports managed dispatch only on **Apple Silicon macOS** and **Linux x86-64**
 (GNU or Alpine musl). Linux ARM64 is unsupported for managed dispatch.
 Other targets also reject managed mode without unrestricted fallback.
 
-At `70aafeb`, the [hosted GNU runtime job](https://github.com/transist-ai/transist/actions/runs/52285818627/job/161699252170)
-failed because Bubblewrap could not mount `/proc`. Its direct child `cc127a6`
-changes only runtime CI. Require green [#128 assurance checks](https://github.com/transist-ai/transist/pull/128/checks)
-for `cc127a6` before accepting Linux validation.
-The catalog's synthetic tests and `workflows explain` do not exercise that sandbox.
+Linux requires Bubblewrap, private user, network and PID namespaces and
+the matching `transist-sandbox-launcher`. The catalog's synthetic tests
+and `workflows explain` do not exercise that sandbox.
 
 The historical native macOS ARM64 and Linux ARM64 acceptance requirements
 remain in place. The [Tika fixture](../plugins/tika.http/README.md) separately
 requires a Linux ARM64 image. Neither provides Linux x86-64 managed dispatch
-evidence. The existing ARM64 gate cannot establish full #128 adoption, and
+evidence. The existing ARM64 gate cannot establish full v0.3.0 adoption, and
 an x86-64 run cannot replace the ARM64 gate.
 
-## Offline network gate for runtime #128
+## Offline network gate
 
-Use the [pinned CLI build](ci.md#run-locally). No grants are needed to explain.
-Neither official v0.2.0 nor #117 supports these managed demos.
+Use the [pinned CLI](ci.md#run-locally). No grants are needed to explain.
+The checker requires `transist 0.3.0`. Verify the release separately.
 
 ```sh
 python3 -B tests/test_demo_network.py
@@ -71,7 +68,7 @@ binary downloads at both `/rest/api/3/attachment/content/{id}` and the `/jira`
 prefix. It requires `redirect=false`, preserves other query fields and rejects
 303 and off-origin downloads without another connection. The non-managed
 relocation test checks the original URL, per-file byte limit and relative paths.
-The candidate `jira.rest@0.2.0` selected payload (15 files including `plugin.yaml`)
+The `jira.rest@0.2.0` selected payload (15 files including `plugin.yaml`)
 has `plugin_dir_sha256`:
 `665fd4da142100b2b5f8b1572a3dba95d24ce2757492c9314c7f0ea6df2fb4bb`.
 Recheck installed bytes against this digest before reusing prior evidence.
@@ -88,7 +85,8 @@ On Apple Silicon macOS, installed `git.cli@0.2.1` with Git 2.53.0 completed
 a synthetic Hotfix `pull_current_branch` through the native sandbox and broker.
 An offline-only #128 test CLI replaced the broker's private DNS and dial paths.
 Git verified two TLS connections (discovery and pack transfer), fast-forwarded
-and left the workspace clean. This covers neither live remotes nor pushes.
+and left the workspace clean. This historical probe does not cover the
+published v0.3.0 binaries, live remotes or pushes.
 
 ## Historical results: runtime v0.1.0
 
@@ -152,11 +150,6 @@ The commands below retain the native macOS ARM64 and Linux ARM64 gate.
 Record unsupported managed dispatch as a blocker, not a pass or an optional
 skip. Collect [supported-host evidence](#managed-dispatch-platforms) separately.
 
-For candidate rehearsals, use matching CLI and admin builds from the exact
-#128 revision and label the evidence as development-only. For release acceptance,
-first review a published runtime with managed HTTPS and update the version
-checks and provenance together. Do not substitute official v0.2.0.
-
 Use identical exported source bytes on both platforms and independently verified
 platform-specific runtime release artifacts. Unset inherited `PYTHONPATH` before
 installing `tests/requirements.txt` in an isolated Python 3.11 environment.
@@ -174,7 +167,7 @@ from the export.
 Set `EXPORT` to the reviewed export, `TRANSIST_BIN` and `TRANSIST_ADMIN_BIN` to
 verified absolute executable paths, and `FIXTURE_BASE` to a fresh existing native
 filesystem directory outside the export and runtime installation. The current
-installed harness checks `0.2.0`, which the candidate also reports. Record
+installed harness checks `transist 0.3.0` and `transist-admin 0.3.0`. Record
 the source revision and binary hashes separately.
 Put the directory containing those same binaries first on `PATH` when running
 the Tika/Qdrant validator. The catalog install runner also needs a native `go`

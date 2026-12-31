@@ -1,6 +1,6 @@
 # Anthropic Messages provider
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 `anthropic@0.2.1` is an external APP/process plugin exposing `chat_complete`
 through the native, non-streaming Anthropic Messages API. Requires Python 3.10+
@@ -194,12 +194,12 @@ payload; README/tests/demo workflow are excluded and not installed as runtime
 dependencies. The demo must be installed or packaged separately as a workflow.
 This source package ships no signature.
 
-Published and installed version payloads are immutable. Candidate `0.2.0`
-adds the managed transport and keeps the shutdown protection from `0.1.1`.
+Published and installed version payloads are immutable. Version `0.2.0`
+added managed transport and kept the shutdown protection from `0.1.1`.
 Validate the new digest in a fresh home. Preserve prior installs and their
 signatures. Prepared runs pin installed plugin bytes.
 
-The lifecycle commands below require matching Transist/admin builds from #128.
+The lifecycle commands below require matching Transist/admin v0.3.0 binaries.
 Current both-platform release validation is [recorded separately](../../docs/validation.md).
 Check `transist --version` and
 `transist-admin --version` before following them. Keep private signing keys
@@ -220,7 +220,7 @@ result in a real subprocess. It also tests the system-only `PATH` used by
 runtime readiness probes. Postponed annotation evaluation lets those
 probes handshake on macOS's system Python 3.9; use Python 3.10+ for invocation.
 
-The deterministic E2E runner requires the pinned candidate binaries (both report `0.2.0`),
+The deterministic E2E runner requires the release binaries (both report `0.3.0`),
 Python 3.10+, and working platform sandbox support. Set explicit `TRANSIST_BIN`,
 `TRANSIST_ADMIN_BIN` and disposable `TRANSIST_FIXTURE_BASE`.
 Missing prerequisites or sandbox failures are errors, never skips.
@@ -275,8 +275,9 @@ From this package directory, initialize an explicitly selected standalone home
 transist --home ./demo-home home init --mode standalone
 ```
 
-Set `policy.profile: allowlist` and apply the process secret-delivery configuration to
-`./demo-home/config.yaml`. Supply the credential externally, plus nonempty
+Set `policy.profile: allowlist` and enable process secret delivery in
+`./demo-home/config.yaml`. Create `./demo-home/policy/workflow-authorizations/`
+and include `workflow-authorizations` in `policy.sources`. Supply the credential externally, plus nonempty
 `ANTHROPIC_MODEL` and `ANTHROPIC_PROMPT` in your shell environment. Then:
 
 ```sh
@@ -287,9 +288,15 @@ transist --home ./demo-home plugins list
 transist --home ./demo-home plugins inspect anthropic
 transist --home ./demo-home workflows check --path ./workflow.yaml \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --format json
-# Review and load the bound report.policy_suggestion as described above.
-# Repeat the source check before installing.
+# Review the source report. Missing grants can cause a nonzero exit.
 transist --home ./demo-home workflows install --path ./workflow.yaml --approve
+transist --home ./demo-home workflows check anthropic_demo@0.2.1 \
+  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --format json
+# Only for missing grants, with no other blockers:
+transist --home ./demo-home workflows authorize anthropic_demo@0.2.1 --dry-run \
+  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT" --format json
+# Review the exact grants and destination. To apply, repeat interactively
+# without --dry-run or --format json. Recheck with the same inputs.
 transist --home ./demo-home workflows check anthropic_demo@0.2.1 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 transist --home ./demo-home workflows run anthropic_demo@0.2.1 --run-ref anthropic-demo \
@@ -297,8 +304,10 @@ transist --home ./demo-home workflows run anthropic_demo@0.2.1 --run-ref anthrop
 transist --home ./demo-home runs show anthropic-demo
 ```
 
-Run only after check reports `ready`. On #128, authorization dry runs for
-managed secret references can stop at `secret_value: not_evaluated`.
+The source check can report `secret_value: not_evaluated`. Installed validation
+and grant review report `secret_value: deferred_to_preflight`. A dry run writes
+no policy. Authorized live preflight checks availability; a missing secret
+blocks launch. Run only after `check --live` reports `ready`.
 
 `ANTHROPIC_MODEL`/`ANTHROPIC_PROMPT` are example-command variables, not plugin
 environment inputs. A run sends the prompt to Anthropic and may incur API costs.
@@ -344,13 +353,16 @@ Verification checks selected bytes; tampering invalidates the signature. Trust
 import approves the public signer, not unsigned packages.
 
 Enable process secret delivery in `./governed-home/config.yaml` as above and
-supply the same external credential/model/prompt. Check and apply only eligible
-missing authority using the exact bound inputs:
+supply the same external credential/model/prompt. Follow the same
+[policy source setup](../../docs/compatibility.md#review-authority-before-use)
+and review only eligible missing grants using the exact bound inputs:
 
 ```sh
-transist --home ./governed-home workflows check anthropic_demo@0.2.1 --live \
+transist --home ./governed-home workflows check anthropic_demo@0.2.1 --format json \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
-# If needed, review the bound source fragment and recheck the installed version.
+transist --home ./governed-home workflows authorize anthropic_demo@0.2.1 --dry-run \
+  --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
+# Apply only the reviewed plan interactively, then recheck.
 transist --home ./governed-home workflows check anthropic_demo@0.2.1 --live \
   --input model="$ANTHROPIC_MODEL" --input prompt="$ANTHROPIC_PROMPT"
 # Only after status is ready:
@@ -391,10 +403,9 @@ There are no retries. Only fixed pass/skip/failure messages are printed; provide
 output, APP errors, credentials, subprocess stderr and exception text are never
 displayed. Timeout and other subprocess failures produce a nonzero exit status.
 
-GitHub Actions runs static structure/schema, formatting/lint and secrets checks
-only. Anthropic unit tests, APP smoke, deterministic E2E and real live smoke are
-explicit local checks. CI does not install Transist, start the plugin, or need
-Anthropic credentials.
+GitHub Actions runs static checks, synthetic CONNECT/TLS tests and offline
+workflow explanations. Anthropic unit tests, APP smoke, installed E2E and live
+smoke are explicit local checks. CI needs no Anthropic credentials.
 
 ## Troubleshooting
 

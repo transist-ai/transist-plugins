@@ -77,6 +77,17 @@ class FixtureTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "Matching Transist/admin"):
                     validate.validate()
 
+    def test_mixed_release_pair_is_failure(self) -> None:
+        """Reject stale CLI or admin before inspecting the Docker host."""
+        for cli, admin in (("0.3.0", "0.2.0"), ("0.2.0", "0.3.0")):
+            versions = [f"transist {cli}", f"transist-admin {admin}"]
+            with patch("validate.shutil.which", return_value="/tmp/fixture-tool"):
+                with patch("validate.output", side_effect=versions):
+                    with self.assertRaisesRegex(
+                        RuntimeError, "Matching Transist/admin"
+                    ):
+                        validate.validate()
+
 
 if __name__ == "__main__":
     unittest.main()

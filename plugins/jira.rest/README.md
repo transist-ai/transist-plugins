@@ -1,6 +1,6 @@
 # `jira.rest`
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 Package version: `0.2.0`.
 
@@ -233,7 +233,7 @@ Output:
 
 ## Path Schemes And Lifecycle
 
-In Transist v0.1.0, `InvokePaths.run_root` is private invocation staging.
+In Transist v0.3.0, `InvokePaths.run_root` is private invocation staging.
 Action `run://...` paths resolve there and are removed after the invocation;
 they are not durable across steps, retries, or resume. Workspace-relative paths
 resolve under the declared workspace; `repo://...` resolves under its `.transist/`
@@ -259,7 +259,7 @@ not preserve arbitrary scratch files for a later action.
 - Python 3
 - `JIRA_AUTH_HEADER` available for live calls (delivered by Transist as the
   process secret binding)
-- the [pinned #128 CLI](../../docs/ci.md#run-locally)
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline)
 
 ## Install
 

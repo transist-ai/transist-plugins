@@ -1,6 +1,6 @@
 # `git.cli`
 
-## Managed file data (Transist v0.1.0)
+## Managed file data (Transist v0.3.0)
 
 `commit_worktree.summary_file`, `sync_branch_from_pr.pr_file` and
 `scan_instruction_comments.pr_file` accept
@@ -20,7 +20,7 @@ contracts. Managed documents outside the repository are not staged by `add_all`.
 
 Package version: `0.2.1`.
 
-For [runtime #128 managed HTTPS](../../docs/compatibility.md#managed-https-candidate-128),
+For [Transist v0.3.0 managed HTTPS](../../docs/compatibility.md#managed-https),
 Git inherits the runtime's matching `HTTPS_PROXY` and `https_proxy` credentials.
 Only managed children get `GIT_HTTP_PROXY_AUTHMETHOD=basic` to authenticate
 the first CONNECT. Do not set these variables in workflow inputs. The wrapper
@@ -275,7 +275,7 @@ the path resolver supports four forms:
 - workspace-relative paths
 - absolute paths
 - `run://...` for invocation-local scratch under `InvokePaths.run_root`, private
-  staging in Transist v0.1.0 that is removed after the invocation
+  staging in Transist v0.3.0 that is removed after the invocation
 - `repo://...` for files under the runtime-owned canonical workspace's
   `.transist/...`
 
@@ -303,7 +303,7 @@ missing branch as a successful no-op when `allow_missing=true`.
 
 - `git` available in `PATH`
 - declare a git repository as the workflow workspace
-- the [catalog's #128 candidate CLI](../../docs/ci.md#run-locally)
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline)
 
 ## Install
 

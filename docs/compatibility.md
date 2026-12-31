@@ -2,17 +2,16 @@
 
 ## Choose the runtime
 
-Use the [#128 candidate](#managed-https-candidate-128) for this catalog.
-The release below remains the reference for shared schemas and CLI history.
-It cannot validate the managed demos.
+Use the same release for the catalog, managed HTTPS and offline contracts.
+Start with a fresh home. Keep older binaries, homes and installed packages
+together for existing runs.
 
 ### Public runtime baseline
 
-The published [Transist v0.2.0 release](https://github.com/transist-ai/transist/releases/tag/v0.2.0)
-uses
-commit `a7c0d1dcba272868eee38be1b116c2456b76826b`.
-Use [verified platform-specific release artifacts](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/release-artifact-verification.md).
-The executables must report exactly `transist 0.2.0` and `transist-admin 0.2.0`.
+The published [Transist v0.3.0 release](https://github.com/transist-ai/transist/releases/tag/v0.3.0)
+uses commit `7e6ee5322efc0b383254d3408c98c4bda722d102`.
+Use [verified platform-specific release artifacts](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/release-artifact-verification.md).
+The executables must report exactly `transist 0.3.0` and `transist-admin 0.3.0`.
 A version string alone does not verify source identity or artifact integrity.
 Do not substitute a sibling
 development build when a release check fails.
@@ -39,9 +38,9 @@ managed dispatch support.
 
 Read the release-pinned runtime documentation:
 
-- [Plugin authoring](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md)
-- [Plugin manifest](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/plugin-manifest.md)
-- [Workflow schema](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/workflow-schema.md)
+- [Plugin authoring](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md)
+- [Plugin manifest](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/plugin-manifest.md)
+- [Workflow schema](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/workflow-schema.md)
 
 All 17 companion packages implement `transist.plugin.v1`.
 Plugins and workflows [evolve independently](authoring.md#plugin-version-policy);
@@ -50,22 +49,16 @@ separate tested baseline, not implied by matching version numbers. Seven vendore
 schemas match the reviewed commit byte-for-byte; [provenance](../tests/contracts/README.md)
 records their paths and hashes. Schema equality is not installed acceptance.
 
-## Managed HTTPS candidate #128
+## Managed HTTPS
 
-The managed demos require [unreleased runtime #128](https://github.com/transist-ai/transist/pull/128),
-reviewed at `cc127a654747e5091766f3781ecdb2177af8756b`. The official
-v0.2.0 build (`a7c0d1dc`) and #117 (`01e3c079`) lack this contract.
-Check the source revision, not just `--version`. Use the
-[offline gate](validation.md#offline-network-gate-for-runtime-128) before adoption.
+Eleven demos use managed HTTPS. Transist v0.2.0 lacks this contract.
+Use the [offline gate](validation.md#offline-network-gate) to check declarations.
 
-The [host contract](https://github.com/transist-ai/transist/blob/cc127a654747e5091766f3781ecdb2177af8756b/docs/public/reference/network-policy.md#host-and-client-requirements)
+The [host contract](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/network-policy.md#host-and-client-requirements)
 supports managed dispatch only on Apple Silicon macOS (`sandbox-exec`) and
 Linux x86-64 (GNU or Alpine musl). Linux ARM64 is unsupported for managed dispatch.
 Linux requires Bubblewrap, private user, network and PID namespaces, and the
 matching `transist-sandbox-launcher`. Unsupported targets fail closed.
-At `70aafeb`, Bubblewrap could not mount `/proc` in the [hosted GNU job](https://github.com/transist-ai/transist/actions/runs/52285818627/job/161699252170).
-The CI-only follow-up `cc127a6` requires green [#128 assurance checks](https://github.com/transist-ai/transist/pull/128/checks)
-before adoption.
 
 `anthropic` and `openai.compatible` at `0.2.1`, plus `http` and `jira.rest` at `0.2.0`, use
 the broker only for managed steps. They require the runtime's matching
@@ -82,20 +75,35 @@ them by hand. Keep each credential scoped to one reviewed provider.
    checks enabled. Permissive standalone fails with `managed_egress_policy_required`.
    Leave global and workflow network defaults unchanged. Managed steps need
    a supported sandbox and cannot run with `--local-only`.
-2. Install the exact plugin. Run `transist --home "$HOME_DIR" workflows check
-   --path ./workflow.yaml --format json` with **all** intended inputs and the
-   intended workspace. Review `report.required_capabilities` and the bound
-   source's `report.policy_suggestion`. At this revision, `workflows authorize
-   --dry-run` can stop at `secret_value: not_evaluated` for managed `secret_refs`.
-3. Check every suggested grant, workflow version and resolved path. Each
+2. Install the exact plugin. From the intended workspace, run `workflows check
+   --path ./workflow.yaml --inputs-file inputs.json --format json`. Review
+   `report.required_capabilities` and `report.policy_suggestion`. A bound source
+   check can report `secret_value: not_evaluated`. It does not check the secret.
+3. Install the reviewed workflow. Use `workflows check <id>@<version>` with the
+   same inputs and `--format json`. For managed steps, installed validation
+   reports `secret_value: deferred_to_preflight`. If only grants are missing,
+   `diagnostics.authorization.eligible` is true. Fix any other blockers first.
+4. Ensure the default output directory `<home>/policy/workflow-authorizations/`
+   exists and `policy.sources` includes `workflow-authorizations`. Alternatively,
+   select a new `--policy-output` file under an existing loaded policy source.
+   Review the plan with the same home, working directory and bound inputs:
+
+   ```sh
+   transist --home "$HOME_DIR" workflows authorize "$ID_VERSION" \
+     --inputs-file inputs.json --dry-run --format json
+   ```
+
+   `--dry-run` writes no policy and creates no run. Check `policy_output`,
+   `policy.workflow_grants`, the plugin pins and every resolved path. Each
    host/port pair needs a separate grant such as
    `{capability: network, resource: "https://api.anthropic.com:443", operations: [tunnel]}`.
-   `connect` and `redirect` do not cover it. Review secret read and process
-   delivery separately. Save only the reviewed `transist.policy_fragment.v1`
-   under `<home>/policy/` and include its relative name in `policy.sources`.
-4. Repeat the bound source check. Install the reviewed workflow, then check
-   the installed version with the same inputs and `--live`. Require `ready`.
-   Reassess grants when inputs, workspace or pins change.
+   Plugin grants, `connect` and `redirect` do not cover it. Review secret read
+   authority and process delivery policy separately.
+5. To apply the reviewed plan, rerun `authorize` interactively without `--dry-run`
+   or `--format json`. Repeat the installed check. Static success still means
+   `not_ready`. Authorized `check --live` can start plugins and checks secret
+   availability; a missing secret blocks launch. Require `ready` before dispatch.
+   Review again when inputs, workspace, policy or pins change.
 
 ### CLI limits
 
@@ -112,7 +120,7 @@ waiting for a 407 challenge cannot use this broker.
 **Cursor Agent `2026.12.10-878bda3` is incompatible.** In an isolated macOS
 probe with `NODE_USE_ENV_PROXY` set to either `0` or `1`, it sent
 `CONNECT api2.cursor.sh:443 HTTP/1.1` with preemptive Basic but
-`Host: api2.cursor.sh` without `:443`. #128 rejects that mismatch. Require
+`Host: api2.cursor.sh` without `:443`. The v0.3.0 contract rejects that mismatch. Require
 a compliant client; do not rewrite headers or relax the demo policy.
 
 `gh copilot` reached compliant CONNECT only for `api.github.com`. The
@@ -129,7 +137,7 @@ does not enforce individual ports or restrict a separate daemon's egress.
 ## Historical baseline and proposal for runtime #117
 
 **Reviewed behavior.** [Runtime #117](https://github.com/transist-ai/transist/pull/117)
-is separate from the v0.2.0 release above. At merge `01e3c079`, the
+is separate from the v0.2.0 release. At merge `01e3c079`, the
 [network contract](https://github.com/transist-ai/transist/blob/01e3c0795d5e8d80b95d9fde9ce7a54d82cb5395/docs/public/reference/network-policy.md)
 rejects resolved process and MCP allowlists with `network_allowlist_unsupported`,
 including inherited policies and cleanup. This happens before `--local-only`
@@ -192,7 +200,7 @@ signature, trust root or live-provider acceptance is supplied. Fixture trust
 checks do not establish publisher signing. Governed adoption requires signatures
 and approving trust for the exact selected bytes.
 
-The [runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.2.0/plugins/shell)
+The [runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.3.0/plugins/shell)
 and [companion shell](../plugins/shell/README.md) have separate payload identities.
 Do not interchange bytes or signatures. Selected-byte changes require a new
 digest and, for governed use, a matching signature. After initial publication,

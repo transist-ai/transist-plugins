@@ -1,6 +1,6 @@
 # `openai.compatible` (0.2.1)
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 Reference `process` plugin for non-streaming OpenAI-compatible Chat Completions.
 The action `chat_complete` is explicitly **external**. Its `base_url` is the
@@ -88,7 +88,7 @@ default. `loopback` and legacy `allowlist` remain separate direct paths.
 ## Installation
 
 The manifest requires `python3` on `PATH`. Lifecycle and offline E2E commands
-target the #128 candidate. Final both-platform release validation is
+target Transist v0.3.0. Final both-platform release validation is
 [recorded separately](../../docs/validation.md).
 
 ```sh
@@ -119,8 +119,12 @@ transist --home "$DEMO_HOME" plugins install --path plugins/openai.compatible/pl
 # Set policy.profile: allowlist and enable process secret delivery.
 transist --home "$DEMO_HOME" workflows check --path plugins/openai.compatible/workflow.yaml \
   --input model=your-model --input prompt=hello --format json
-# Review report.policy_suggestion, load the exact grants and repeat the source check.
+# Review the source report. Missing grants can cause a nonzero exit.
 transist --home "$DEMO_HOME" workflows install --path plugins/openai.compatible/workflow.yaml --approve
+transist --home "$DEMO_HOME" workflows check openai_compatible_demo@0.2.1 --input model=your-model --input prompt=hello --format json
+# If only grants are missing, use the policy source setup linked above.
+transist --home "$DEMO_HOME" workflows authorize openai_compatible_demo@0.2.1 --input model=your-model --input prompt=hello --dry-run
+# Review the grants and destination before applying interactively without --dry-run.
 transist --home "$DEMO_HOME" workflows check openai_compatible_demo@0.2.1 --input model=your-model --input prompt=hello --live
 # Only after ready; this sends a live request.
 transist --home "$DEMO_HOME" workflows run openai_compatible_demo@0.2.1 --input model=your-model --input prompt=hello
@@ -146,5 +150,5 @@ closed provider connection, stopped runner and isolation of the next run.
 For an optional live OpenRouter smoke, set `OPENROUTER_KEY_PERSONAL` and
 `OPENROUTER_MODEL`, then run `python3 -B plugins/openai.compatible/tests/live.py`.
 Absent credentials skip locally; set `REQUIRE_LIVE_PROVIDER=1` to require the
-live gate. GitHub Actions runs static and offline candidate checks, with no live workflow or
+live gate. GitHub Actions runs static and offline compatibility checks, with no live workflow or
 provider credentials. Other compatible providers are expected, not live-certified.

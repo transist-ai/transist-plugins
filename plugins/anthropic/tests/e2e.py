@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real loopback HTTP, installed workflows, trust lifecycle and secret confinement.
 
-Requires matching #128 CLI/admin builds and a working platform sandbox; never skips.
+Requires matching v0.3.0 CLI/admin builds and a working platform sandbox; never skips.
 Disposable fixtures use TRANSIST_FIXTURE_BASE.
 """
 
@@ -217,11 +217,12 @@ class InstalledWorkflowTests(unittest.TestCase):
         self.env.pop("TRANSIST_TRUSTED_EXECUTION", None)
         self.transist = self.binary("transist")
         self.admin = self.binary("transist-admin")
-        for binary in (self.transist, self.admin):
+        for name, binary in (
+            ("transist", self.transist),
+            ("transist-admin", self.admin),
+        ):
             version = self.command(binary, "--version")
-            self.assertEqual(
-                version.stdout.strip(), f"{pathlib.Path(binary).name} 0.2.0"
-            )
+            self.assertEqual(version.stdout.strip(), f"{name} 0.3.0")
         self.server = Server()
         self.addCleanup(self.stop_server)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)

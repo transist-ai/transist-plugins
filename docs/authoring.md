@@ -1,13 +1,12 @@
 # Authoring companion plugins
 
-For managed examples use the [#128 network contract](https://github.com/transist-ai/transist/blob/cc127a654747e5091766f3781ecdb2177af8756b/docs/public/reference/network-policy.md)
+Target Transist v0.3.0 at `7e6ee5322efc0b383254d3408c98c4bda722d102`.
+For managed examples use the [network contract](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/network-policy.md)
 and [bound grant review](compatibility.md#review-authority-before-use).
-The v0.2.0 references below cover shared package conventions only:
-[Plugin Authoring Handbook](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md),
-[plugin guides](https://github.com/transist-ai/transist/tree/v0.2.0/docs/public/guides/plugins),
-and [manifest reference](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/plugin-manifest.md).
-Use the runtime sources of truth and tested revision in
-[compatibility](compatibility.md). This page adds companion repository conventions.
+Follow the [Plugin Authoring Handbook](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/handbook/06-architecture-and-extension/03-plugin-authoring.md),
+[plugin guides](https://github.com/transist-ai/transist/tree/v0.3.0/docs/public/guides/plugins),
+and [manifest reference](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/plugin-manifest.md).
+This page adds companion repository conventions.
 
 Initial publication is unsigned source-only at `0.1.0`. Subsequent plugins are
 versioned independently under the [version policy](#plugin-version-policy).
@@ -80,7 +79,7 @@ An integration's name or remote API does not determine its adapter: the outbound
 boundary, not arbitrary service-side downstream traffic. Describe endpoints and
 authority at the boundary actually enforced.
 
-For the [unreleased #128 candidate](compatibility.md#managed-https-candidate-128),
+For [managed HTTPS](compatibility.md#managed-https),
 use `network.mode: managed` directly on a process/MCP step only. Leave enclosing
 network policies at default. Require TLS, exact lowercase DNS names, exact ports
 and zero redirects. Review all host/port combinations. Do not copy proxy URLs
@@ -127,7 +126,7 @@ fields. Relative members inside attachment trees resolve from their own manifest
 parent and remain valid when a tree is relocated. Runtime-produced staged strings
 must never be saved inside a business file for a subsequent invocation.
 
-In Transist v0.2.0, `InvokePaths.run_root` is private invocation staging, not the
+In Transist v0.3.0, `InvokePaths.run_root` is private invocation staging, not the
 durable root run folder in the effective home. Companion action `run://...`
 paths resolve into this staging and are removed after the invocation; do not
 use them for handoffs across steps, retries, manual-gate revisions, or resume.
@@ -170,7 +169,7 @@ irrelevant to workflow package identity. Package-local modules inherit the root
 document namespace, and their detached assets resolve from the declaring module.
 Keep module/helper files regular and contained; do not use parent traversal or
 symlinks. The current
-[workflow schema](https://github.com/transist-ai/transist/blob/v0.2.0/docs/public/reference/workflow-schema.md)
+[workflow schema](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/workflow-schema.md)
 defines these bindings and review semantics. The [Step 12 evidence](history/revised-workflow-authoring-step-12.md)
 retains its original development-runtime provenance.
 

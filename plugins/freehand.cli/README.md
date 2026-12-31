@@ -1,6 +1,6 @@
 # Microsoft Freehand CLI (`freehand.cli`)
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 `exec_task` runs one headless [Freehand](https://github.com/microsoft/FreeHand)
 task over Transist's process adapter. The wrapper uses Python's standard library
@@ -26,8 +26,12 @@ transist plugins install --home "$DEMO_HOME" --path plugins/freehand.cli/plugin.
 transist plugins inspect --home "$DEMO_HOME" freehand.cli
 # Set policy.profile: allowlist and enable process secret delivery.
 transist workflows check --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml --inputs-file inputs.json --format json
-# Review report.policy_suggestion, load the exact grants and repeat the source check.
+# Review the source report. Missing grants can cause a nonzero exit.
 transist workflows install --home "$DEMO_HOME" --path plugins/freehand.cli/workflow.yaml --approve
+transist workflows check --home "$DEMO_HOME" freehand_cli_demo@0.1.2 --inputs-file inputs.json --format json
+# If only grants are missing, use the policy source setup linked above.
+transist workflows authorize --home "$DEMO_HOME" freehand_cli_demo@0.1.2 --inputs-file inputs.json --dry-run
+# Review the grants and destination before applying interactively without --dry-run.
 transist workflows check --home "$DEMO_HOME" freehand_cli_demo@0.1.2 --inputs-file inputs.json --live
 ```
 
@@ -114,6 +118,6 @@ env -u PYTHONPATH python3 -B -m unittest discover -s plugins/freehand.cli/tests
 ```
 
 For the installed test with a fake CLI, run `scripts/check_installed.py` from
-the repository root with `--package freehand.cli`, matching #128 CLI and admin
+the repository root with `--package freehand.cli`, matching v0.3.0 CLI and admin
 builds, and a disposable fixture base. It checks prompt-file injection,
 managed-document handoff, usage, evidence and secret confinement.

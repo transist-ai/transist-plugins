@@ -1,6 +1,6 @@
 # `http`
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 Status: experimental. Package version: `0.2.0`.
 
@@ -143,7 +143,7 @@ example `Authorization: Bearer {value}`.
 Unit schema checks require Python's `jsonschema` package. The offline E2E
 requires an explicit `TRANSIST_BIN`, disposable storage in
 `TRANSIST_FIXTURE_BASE` and a working native sandbox. Use the
-[pinned #128 CLI](../../docs/ci.md#run-locally) for this candidate.
+[Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline).
 The fixture exercises both actions and redirects against a local test server.
 
 ```bash
