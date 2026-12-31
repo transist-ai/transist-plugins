@@ -5,16 +5,13 @@ the runtime for explicit, repository-local workflows. Plugins connect declared
 steps to commands, services and MCP tools; workflows define their inputs,
 authority and ordering. Model-backed CLIs are optional participants.
 
-**Candidate catalog.** All 17 demos have restricted network policies. Eleven
-require [unreleased runtime #128](https://github.com/transist-ai/transist/pull/128)
-at `cc127a654747e5091766f3781ecdb2177af8756b`. Published Transist v0.2.0
-and #117 lack managed HTTPS. The CLI version alone cannot identify the build.
-**Full adoption is [blocked](docs/validation.md#managed-dispatch-platforms).**
+**Runtime: [Transist v0.3.0](https://github.com/transist-ai/transist/releases/tag/v0.3.0)**
+at `7e6ee5322efc0b383254d3408c98c4bda722d102`. All 17 demos restrict network
+access. Eleven use managed HTTPS, which v0.2.0 lacks.
+**Full catalog acceptance is [blocked](docs/validation.md#managed-dispatch-platforms).**
 Managed dispatch supports only Apple Silicon macOS and Linux x86-64
 (GNU or Alpine musl). Linux ARM64 is unsupported for managed dispatch.
 The historical ARM64 gate and the ARM64-only Tika image cover different requirements.
-Require green [#128 assurance checks](https://github.com/transist-ai/transist/pull/128/checks)
-for the pinned commit before adoption.
 
 All **17 public packages** live under `plugins/<id>/`.
 Plugins are [versioned independently](docs/authoring.md#plugin-version-policy).
@@ -27,7 +24,7 @@ an exact source snapshot; see [catalog maintenance](docs/publication.md).
 
 ## Prerequisites and shell quickstart
 
-Use the [pinned candidate build](docs/ci.md#run-locally) for this checkout.
+Use the [verified release binaries](docs/compatibility.md#public-runtime-baseline).
 The [shell demo](plugins/shell/workflow.yaml) pins `shell@0.1.0` and uses
 `network.mode: none`. Its local check needs no managed tunnel or provider.
 Use Python 3.11 for the shell example and local validation. Other packages may
@@ -49,7 +46,7 @@ This checks source and installation; it does not execute a workflow. Follow the
 [shell guide](plugins/shell/README.md) for workflow installation, bound readiness,
 authorization, execution, inspection and cleanup. No provider account is needed.
 Companion shell bytes and signatures are **not interchangeable** with
-[runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.2.0/plugins/shell).
+[runtime-bundled shell](https://github.com/transist-ai/transist/tree/v0.3.0/plugins/shell).
 Use a fresh home for changed same-version payloads; preserve older installs and runs.
 The path normalization above is required on macOS, where `/tmp` is a symlink;
 the runtime rejects symlink traversal in runtime-home paths.
@@ -57,7 +54,7 @@ the runtime rejects symlink traversal in runtime-home paths.
 ## Restricted HTTPS examples
 
 [`http_demo@0.2.0`](plugins/http/workflow.yaml) requests only `httpbin.org:443`.
-[`anthropic_demo@0.2.0`](plugins/anthropic/workflow.yaml) requests only
+[`anthropic_demo@0.2.1`](plugins/anthropic/workflow.yaml) requests only
 `api.anthropic.com:443` and needs `ANTHROPIC_API_KEY`. Inspect either without
 installing it, resolving secrets or contacting a provider:
 
@@ -104,7 +101,7 @@ results. Inventory inclusion does not imply live-provider or platform acceptance
 
 ## Validation
 
-[CI](docs/ci.md) runs static checks plus a separate candidate job for contracts,
+[CI](docs/ci.md) runs static checks plus a separate compatibility job for contracts,
 synthetic transport and strict offline explanations. To run the static portion
 with the documented tools and an isolated Python environment:
 

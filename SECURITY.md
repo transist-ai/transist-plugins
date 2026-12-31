@@ -53,7 +53,7 @@ maintainers.
 - This repository contains plugin packages and plugin-authoring guidance. For a
   vulnerability in the Transist runtime, CLI, release artifacts, trust store,
   or workflow engine, report it through the
-  [Transist source repository security policy](https://github.com/transist-ai/transist/blob/v0.1.0/SECURITY.md).
+  [Transist source repository security policy](https://github.com/transist-ai/transist/blob/v0.3.0/SECURITY.md).
 - Plugin packages must not persist secrets, private keys, or credentials in
   logs, package payloads, test fixtures, or generated artifacts.
 - Report suspected secrets, signing-key exposure, untrusted package execution,

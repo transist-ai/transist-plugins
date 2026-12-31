@@ -180,7 +180,7 @@ workflow-materialized `null` values leave the corresponding CLI flags unset.
 Explicit variants still override the reasoning-effort alias.
 
 The shared offline installed-demo regression targets required-only input
-binding and explicit variant precedence with the #128 candidate and a local fixture:
+binding and explicit variant precedence with Transist v0.3.0 and a local fixture:
 `python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py`. It uses disposable
 homes and mocks provider commands, without a live provider request.
 Public-runtime both-platform results are [recorded separately](../../docs/validation.md).
@@ -190,7 +190,7 @@ Public-runtime both-platform results are [recorded separately](../../docs/valida
   authentication remains in the local OpenCode setup.
 - Filesystem: grant the run artifact/evidence paths and any repository, context, prompt, or response paths used by the workflow. OpenCode configuration and temporary data use declared private runtime directories; they do not require workspace write access.
 - External endpoints: provider-dependent, not fixed by the plugin. Common configured endpoints include `https://opencode.ai:443`, `https://api.openai.com:443`, or `https://openrouter.ai:443`.
-- The [#128 demo](../../docs/compatibility.md#managed-https-candidate-128) requires OpenCode configured for OpenRouter using only `openrouter.ai:443`. The CLI inherits the runtime proxy variables. Managed proxy and provider acceptance are unverified.
+- The [managed demo](../../docs/compatibility.md#review-authority-before-use) requires OpenCode configured for OpenRouter using only `openrouter.ai:443`. The CLI inherits the runtime proxy variables. Managed proxy and provider acceptance are unverified.
 
 ## Actions
 
@@ -355,7 +355,7 @@ shims first, then overlays the explicit `permission` field through
 - `opencode` available in `PATH`
 - a configured OpenCode provider / auth state for live runs, or an
   `OPENROUTER_KEY_PERSONAL` secret reference for OpenRouter models
-- the [pinned #128 CLI](../../docs/ci.md#run-locally)
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline)
 
 ## Runtime Environment
 

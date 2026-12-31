@@ -1,4 +1,4 @@
-"""Offline broker, TLS, policy, and child environment contracts for runtime #128."""
+"""Offline broker, TLS, policy, and child environment contracts for Transist v0.3.0."""
 
 import base64
 import json

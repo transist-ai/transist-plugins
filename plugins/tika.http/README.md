@@ -7,9 +7,9 @@ supported. Runtime input/output persistence still applies.
 
 ## Runtime requirements
 
-This HTTP adapter example uses the v0.2.0 per-action contract
+This HTTP adapter example uses the v0.3.0 per-action contract
 `bindings.input_projection: action_data_v1`. It uses an HTTP allowlist,
-not a managed process tunnel. Use [the pinned #128 candidate](../../docs/ci.md#run-locally)
+not a managed process tunnel. Use [Transist v0.3.0](../../docs/compatibility.md#public-runtime-baseline)
 for catalog checks. The [native acceptance gate](../../docs/validation.md) is pending.
 
 Both actions opt in. The runtime removes only top-level `secret_refs` from the
@@ -170,7 +170,7 @@ See [historical validation](VALIDATION.md) for its commands, environment and res
 ### Installed real-service E2E (Step 3)
 
 From the repository root, with a local Docker daemon (native Linux, Colima or Docker Desktop),
-`docker-compose`, Python 3.11, and matching #128 CLI and admin builds:
+`docker-compose`, Python 3.11, and matching v0.3.0 CLI and admin builds:
 
 ```sh
 TRANSIST_BIN="$TRANSIST_TOOLS_DIR/transist" \

@@ -115,10 +115,10 @@ class StaticChecksTests(unittest.TestCase):
             self.assertTrue((root / "private.key").exists())
 
     def test_ci_contract(self) -> None:
-        """Keep static checks isolated and require a pinned offline candidate job."""
+        """Keep static checks isolated and require a pinned offline runtime job."""
         path = check_static.ROOT / ".github/workflows/plugin-ci.yml"
         workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
-        self.assertEqual(set(workflow["jobs"]), {"static", "candidate"})
+        self.assertEqual(set(workflow["jobs"]), {"static", "compatibility"})
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         self.assertEqual(workflow["concurrency"]["cancel-in-progress"], "true")
         self.assertEqual(workflow["jobs"]["static"]["timeout-minutes"], "5")
@@ -148,19 +148,27 @@ class StaticChecksTests(unittest.TestCase):
                     self.assertRegex(step["uses"], r"^[^@]+@[0-9a-f]{40}$")
                 if step.get("uses", "").startswith("actions/checkout@"):
                     self.assertEqual(step["with"]["persist-credentials"], "false")
-        candidate = workflow["jobs"]["candidate"]
+        compatibility = workflow["jobs"]["compatibility"]
         self.assertEqual(
-            candidate["env"]["RUNTIME_REV"],
-            "cc127a654747e5091766f3781ecdb2177af8756b",
+            compatibility["env"]["RUNTIME_REV"],
+            "7e6ee5322efc0b383254d3408c98c4bda722d102",
         )
         runtime = [
             step["with"]["ref"]
-            for step in candidate["steps"]
+            for step in compatibility["steps"]
             if step.get("with", {}).get("repository") == "transist-ai/transist"
         ]
         self.assertEqual(runtime, ["${{ env.RUNTIME_REV }}"])
-        commands = "\n".join(step.get("run", "") for step in candidate["steps"])
+        commands = "\n".join(step.get("run", "") for step in compatibility["steps"])
         for required in (
+            'test "${#schemas[@]}" -eq 7',
+            'cmp "$schema" "$GITHUB_WORKSPACE/runtime/schemas/$schema"',
+            "plugins/shell/{process_lifecycle,process_runner}.py",
+            'cmp "../../$helper" "$GITHUB_WORKSPACE/runtime/$helper"',
+            "test_document_contracts.py",
+            "test_process_runner.py HelperParityTests",
+            "test_installed_checker.py",
+            "tests/services/tika_qdrant/test_fixture.py",
             "test_managed_connect.py",
             "test_demo_network.py",
             "test_public_release.py",

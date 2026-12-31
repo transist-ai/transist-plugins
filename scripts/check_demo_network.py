@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check catalog network declarations and offline runtime #128 explanations."""
+"""Check catalog network declarations and offline Transist v0.3.0 explanations."""
 
 import argparse
 import hashlib
@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+from check_installed import executable
 from check_plugin_structure import ROOT, read_document, regular_file, unique_json
 
 
@@ -249,7 +250,7 @@ def _verify(
             or result.stdout
             or result.stderr.rstrip().splitlines() != expected
         ):
-            raise ValueError("expected only the exact #117 rejection(s); check binary")
+            raise ValueError("expected only the exact allowlist rejection(s)")
         return
     if result.returncode or result.stderr:
         raise ValueError(f"unexpected explain diagnostic (exit {result.returncode})")
@@ -316,12 +317,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--source-only", action="store_true", help="static CI only")
-    mode.add_argument("--transist", type=Path, help="explicit #128 executable path")
+    mode.add_argument("--transist", type=Path, help="explicit v0.3.0 executable path")
     parser.add_argument("--strict", action="store_true", help="fail on known debt too")
     args = parser.parse_args()
-    binary = args.transist.resolve() if args.transist else None
-    if binary and not (binary.is_file() and os.access(binary, os.X_OK)):
-        parser.error("expected an executable file")
+    binary = None
+    if args.transist:
+        try:
+            binary = executable(str(args.transist.resolve()), "transist")
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            parser.error(str(error))
     packages = {p.name for p in (ROOT / "plugins").iterdir() if p.is_dir()}
     if packages != DEMOS.keys():
         print(

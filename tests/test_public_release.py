@@ -79,7 +79,7 @@ class PublicReleaseTests(unittest.TestCase):
                     self.assertTrue(check_plugin_structure.is_release_version(version))
                     self.assertEqual(version, versions[package])
 
-    def test_candidate_contract(self) -> None:
+    def test_managed_https_contract(self) -> None:
         """Lock changed package pins and require explicit, step-only managed HTTPS."""
         for package, version in {
             "anthropic": "0.2.1",
@@ -136,9 +136,16 @@ class PublicReleaseTests(unittest.TestCase):
                 text = (ROOT / path).read_text()
                 self.assertNotIn("transist-ai/transist.oss", text)
                 self.assertIsNone(re.search(r"\b0\.12(?:\.0)?\b", text))
+                self.assertNotIn("cc127a654747e5091766f3781ecdb2177af8756b", text)
+                self.assertNotIn("managed-https-candidate-128", text)
+                self.assertNotIn("unreleased runtime", text)
+                self.assertNotIn("transist/pull/128", text)
         compatibility = (ROOT / "docs/compatibility.md").read_text()
-        self.assertIn("a7c0d1dcba272868eee38be1b116c2456b76826b", compatibility)
-        self.assertIn("`transist 0.2.0` and `transist-admin 0.2.0`", compatibility)
+        self.assertIn("`transist 0.3.0` and `transist-admin 0.3.0`", compatibility)
+        self.assertIn("transist/releases/tag/v0.3.0", compatibility)
+        self.assertIn("secret_value: not_evaluated", compatibility)
+        self.assertIn("secret_value: deferred_to_preflight", compatibility)
+        self.assertIn("--dry-run", compatibility)
         for path in (
             "README.md",
             "docs/validation.md",
@@ -147,17 +154,13 @@ class PublicReleaseTests(unittest.TestCase):
             "docs/authoring.md",
         ):
             text = (ROOT / path).read_text()
-            self.assertIn("cc127a654747e5091766f3781ecdb2177af8756b", text, path)
-            self.assertIn("#128", text, path)
-            self.assertIn("v0.2.0", text, path)
+            self.assertIn("7e6ee5322efc0b383254d3408c98c4bda722d102", text, path)
+            self.assertIn("v0.3.0", text, path)
             if path in ("docs/validation.md", "docs/compatibility.md", "docs/ci.md"):
-                self.assertIn("52285818627/job/161699252170", text, path)
-                self.assertIn("`70aafeb`", text, path)
-                self.assertIn(
-                    "https://github.com/transist-ai/transist/pull/128/checks",
-                    text,
-                    path,
-                )
+                self.assertIn("Apple Silicon macOS", text, path)
+                self.assertIn("Linux x86-64", text, path)
+                self.assertIn("Linux ARM64 is unsupported for managed dispatch", text)
+                self.assertIn("blocked", text, path)
 
 
 if __name__ == "__main__":

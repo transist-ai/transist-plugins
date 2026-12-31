@@ -1,6 +1,6 @@
 # `openspec`
 
-The supplied demo requires [unreleased runtime #128 and reviewed grants](../../docs/compatibility.md#managed-https-candidate-128).
+The supplied demo requires [Transist v0.3.0 and reviewed grants](../../docs/compatibility.md#review-authority-before-use).
 
 Both steps target the documented GitHub Copilot endpoints. An isolated
 `gh copilot` probe reached compliant CONNECT only for `api.github.com`.
@@ -185,7 +185,7 @@ File-oriented fields such as `context_files`, `response_file`,
 `change_metadata_file`, `canonical_plan_dir`, `approved_plan_dir`, and `report_file`
 support workspace-relative paths, absolute paths, `repo://...` beneath
 `<workspace>/.transist/...`, and `run://...` beneath `InvokePaths.run_root`.
-Absolute paths require exact approved filesystem access. In Transist v0.1.0,
+Absolute paths require exact approved filesystem access. In Transist v0.3.0,
 `run_root` is private invocation staging; action `run://...` files are removed
 after the invocation and do not survive into later steps, retries, or resume.
 
@@ -506,7 +506,7 @@ with `usage: null`.
   - `gh copilot` for `gh-copilot`
   - `codex` for `codex`
   - `cursor-agent` for `cursor`
-- the [pinned #128 CLI](../../docs/ci.md#run-locally)
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline)
 
 Repo-local `openspec/` initialization is required only for the default
 repo-local change mode. Canonical export and approved-bundle verification use a

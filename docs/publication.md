@@ -5,8 +5,8 @@ not publish repository-wide GitHub Releases or create new catalog version tags.
 Existing tags are historical references. Use a commit SHA to select exact source.
 No publisher-signed bundles or trust roots are supplied.
 
-This checkout targets [unreleased runtime #128](compatibility.md#managed-https-candidate-128).
-The candidate CI job does not establish release acceptance.
+This checkout targets [Transist v0.3.0](compatibility.md#public-runtime-baseline).
+The compatibility CI job does not establish release acceptance.
 
 Plugins and demos follow the independent
 [version policy](authoring.md#plugin-version-policy). Leave unchanged plugins at

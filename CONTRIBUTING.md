@@ -51,7 +51,7 @@ package-local examples: `env -u PYTHONPATH python3 ...`. Use the interpreter in
 the requirements-installed venv. `PYTHONNOUSERSITE=1` alone does not disable
 `PYTHONPATH`; verify imported module versions/locations when recording evidence.
 
-[CI](docs/ci.md) separates static checks from the [pinned #128 job](docs/ci.md#run-locally).
+[CI](docs/ci.md) separates static checks from the [pinned v0.3.0 job](docs/ci.md#run-locally).
 The latter checks contracts, synthetic HTTPS and offline demo explanations.
 For the static job use Python 3.11, Go 1.22.12, actionlint 1.7.12 and Gitleaks 8.30.0:
 
@@ -83,7 +83,7 @@ Offline contracts are vendored in `tests/contracts/`; no sibling runtime checkou
 or network schema retrieval is required. They retain MPL-2.0 and upstream credit;
 see [provenance](tests/contracts/README.md) and [NOTICE](NOTICE). Original companion
 contributions remain Apache-2.0. Required behavioral tests use deterministic
-fixtures without live credentials. These local suites are not part of CI;
+fixtures without live credentials. CI runs only a focused subset;
 historical test counts are not final publication evidence.
 
 The runner discovers every `test_*.py`, including Codex's four-model lean contract
@@ -118,7 +118,7 @@ Black and flake8 across all Git-listed Python source without
 blanket line-length suppression. Keep future changes focused and preserve that
 baseline rather than reformatting unrelated files in feature pull requests.
 
-For local lifecycle validation with the [#128 candidate](docs/compatibility.md#managed-https-candidate-128)
+For local lifecycle validation with [Transist v0.3.0](docs/compatibility.md#public-runtime-baseline)
 in a fresh disposable standalone home (`DEMO_HOME`):
 
 ```sh
@@ -128,8 +128,8 @@ transist workflows check --home "$DEMO_HOME" --path plugins/<id>/workflow.yaml
 ```
 
 For managed demos, set `policy.profile: allowlist` and supply the intended
-inputs before checking source. [Review the exact grants](docs/compatibility.md#review-authority-before-use)
-and repeat the bound check before installation. Use disposable homes and
+inputs before checking source. After installation, [review the exact grants](docs/compatibility.md#review-authority-before-use)
+with `workflows authorize --dry-run`. Use disposable homes and
 fixtures. A successful explanation alone does not establish client readiness.
 
 Installed E2E runners are separate from the offline runner. Run them locally
@@ -158,7 +158,7 @@ New installed suites require an explicit `Runner` entry. Each runner receives
 `TRANSIST_BIN`, `TRANSIST_ADMIN_BIN`,
 `TRANSIST_FIXTURE_BASE` and isolated fixture storage; direct invocation must
 provide these variables. Use current positional workflow references and
-subcommand-local `--format json`. Fresh homes preserve immutable 0.1.0 installs.
+subcommand-local `--format json`. Fresh homes preserve older installs and runs.
 
 ```sh
 env -u PYTHONPATH python3 -B plugins/http/tests/e2e.py
@@ -171,7 +171,7 @@ env -u PYTHONPATH python3 -B plugins/codex.cli/tests/e2e_optional_inputs.py
 env -u PYTHONPATH python3 -B plugins/cursor.cli/tests/e2e_lifecycle.py --transist /absolute/path/to/transist --fixture-base /absolute/path/to/allowed/projects/tmp
 ```
 
-These require a working platform sandbox and verified Transist/admin 0.1.0.
+These require a working platform sandbox and verified Transist/admin 0.3.0.
 Use the inventory checker above, or explicitly provide `TRANSIST_BIN`,
 `TRANSIST_ADMIN_BIN` and `TRANSIST_FIXTURE_BASE` for direct runners. No sibling
 checkout is required. Missing prerequisites fail rather than proving acceptance.

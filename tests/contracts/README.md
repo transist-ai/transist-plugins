@@ -5,15 +5,17 @@ helper digests at the same release commit. Offline parity checks use those exact
 digests rather than an optional sibling development checkout; they do not equate
 the complete bundled and companion shell packages or their signatures.
 
-All **seven vendored schemas** match the published Transist **v0.2.0** at commit
-`a7c0d1dcba272868eee38be1b116c2456b76826b` byte-for-byte.
-[provenance-public-v0.2.0.json](provenance-public-v0.2.0.json) records the
-release, source commit, paths and SHA-256 hashes. Only the canonical gate review
+All **seven vendored schemas** and **two shell helpers** match
+[Transist v0.3.0](https://github.com/transist-ai/transist/releases/tag/v0.3.0)
+at `7e6ee5322efc0b383254d3408c98c4bda722d102` byte for byte.
+[provenance-public-v0.3.0.json](provenance-public-v0.3.0.json) records the
+release, source commit, paths and SHA-256 hashes. All nine hashes match
+[v0.2.0](provenance-public-v0.2.0.json). Only the canonical gate review
 schema changed since v0.1.0. Its optional `review_id` stays in local runtime
 records. The runtime drops it before sending the decision to a plugin, so the
 packaged gate schemas retain their earlier shape.
 
-They cover APP messages, the transitive TEP error reference and runtime
+The schemas cover APP messages, the transitive TEP error reference and runtime
 gate/document contracts. Tests load them locally by `$id`; no sibling checkout
 or network retrieval is needed. Schema equality does not prove installed
 acceptance; current both-platform results are [recorded separately](../../docs/validation.md).
@@ -46,8 +48,8 @@ package files remain Apache-2.0. No runtime test requires a sibling checkout.
 Transist — Copyright 2026 Andrey Chernykh.
 These schema source files are licensed under the **Mozilla Public License,
 version 2.0 (MPL-2.0)**, as specified by the upstream
-[`LICENSE`](https://github.com/transist-ai/transist/blob/v0.1.0/LICENSE)
-and [`NOTICE`](https://github.com/transist-ai/transist/blob/v0.1.0/NOTICE).
+[`LICENSE`](https://github.com/transist-ai/transist/blob/v0.3.0/LICENSE)
+and [`NOTICE`](https://github.com/transist-ai/transist/blob/v0.3.0/NOTICE).
 The complete license text is included locally in [`LICENSE`](LICENSE), copied
 from the runtime's `LICENSE`.
 

@@ -24,7 +24,7 @@ Describe the change and why it is needed.
 
 List exact commands, results, package version/digest, runtime version/source SHA,
 platform/sandbox, dirty local runtime changes, and pending or skipped checks.
-CI checks source, synthetic HTTPS and pinned candidate explanations.
+CI checks source, synthetic HTTPS and offline explanations with the pinned runtime.
 A static or offline pass does not prove installed,
 governed, or live-provider acceptance. Redact credentials, customer data, private
 paths, prompts, and run artifacts from logs.

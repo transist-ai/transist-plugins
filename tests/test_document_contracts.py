@@ -64,13 +64,14 @@ class DocumentContractTests(unittest.TestCase):
             for path in contracts.rglob("*.schema.json")
         }
         public_record = json.loads(
-            (contracts / "provenance-public-v0.2.0.json").read_text()
+            (contracts / "provenance-public-v0.3.0.json").read_text()
         )
         self.assertEqual(public_record["sha256"], actual)
-        self.assertEqual(public_record["source_tag"], "v0.2.0")
+        self.assertEqual(len(actual), 7)
+        self.assertEqual(public_record["source_tag"], "v0.3.0")
         self.assertEqual(
             public_record["source_commit"],
-            "a7c0d1dcba272868eee38be1b116c2456b76826b",
+            "7e6ee5322efc0b383254d3408c98c4bda722d102",
         )
 
     def test_shell_exact_bound_and_output(self) -> None:

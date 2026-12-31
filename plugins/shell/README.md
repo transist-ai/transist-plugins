@@ -168,7 +168,7 @@ must pass the executable name in `command` and individual arguments in `args`.
 Supported path forms inside `args`:
 
 - `run://...` for invocation-local scratch under `InvokePaths.run_root`, which
-  is private staging in Transist v0.1.0 and is removed after the invocation.
+  is private staging in Transist v0.3.0 and is removed after the invocation.
   It is not durable storage across steps, retries, or resume.
 - `repo://...` for files under `<repo_path>/.transist/...`; `repo_path` is required
   and should identify the declared repository workspace.
@@ -213,7 +213,7 @@ these environment variables grants additional authority by itself.
 
 ## Prerequisites
 
-- the [catalog's #128 candidate CLI](../../docs/ci.md#run-locally) on `PATH`
+- the [Transist v0.3.0 CLI](../../docs/compatibility.md#public-runtime-baseline) on `PATH`
 - a Python 3 runtime for the package entrypoint
 - any local command you intend to run through `shell.exec` available in `PATH`
 

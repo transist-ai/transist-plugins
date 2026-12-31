@@ -1,4 +1,4 @@
-"""Offline regressions for the catalog's #128 network gate."""
+"""Offline regressions for the catalog's Transist v0.3.0 network gate."""
 
 import contextlib
 import hashlib
@@ -168,6 +168,20 @@ class DemoNetworkTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "created its home"):
                 gate._explain(Path("/binary"), Path("workflow.yaml"), "shell", [])
             self.assertFalse(run.call_args.kwargs["cwd"].exists())
+
+    def test_previous_cli_cannot_supply_release_evidence(self) -> None:
+        """Reject the old CLI before asking it to explain any workflow."""
+        with mock.patch.object(sys, "argv", ["gate", "--transist", sys.executable]):
+            with mock.patch.object(
+                subprocess,
+                "run",
+                return_value=subprocess.CompletedProcess([], 0, "transist 0.2.0\n", ""),
+            ) as run, contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as result:
+                    gate.main()
+                self.assertEqual(result.exception.code, 2)
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0][-1], "--version")
 
     def test_catalog_gate(self) -> None:
         """Require complete inventory and zero unrestricted or blocked demos."""
