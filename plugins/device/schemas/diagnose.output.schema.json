@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "fault": {"enum": ["service_failed", "probe_unavailable", "none"]}
+  },
+  "required": ["fault"],
+  "additionalProperties": false
+}

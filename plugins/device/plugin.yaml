@@ -1,0 +1,52 @@
+schema: transist.plugin.v1
+id: device
+version: 0.1.0
+adapter: process
+default_provider_kind: local
+entrypoint:
+  type: process
+  command: plugin.py
+prerequisites:
+  binaries:
+    - name: python3
+package:
+  files:
+    - plugin.py
+    - simulator.py
+    - schemas/empty.input.schema.json
+    - schemas/health.output.schema.json
+    - schemas/diagnose.output.schema.json
+    - schemas/restart_service.input.schema.json
+    - schemas/restart_service.output.schema.json
+    - schemas/verify_health.output.schema.json
+actions:
+  - name: health
+    input_schema: schemas/empty.input.schema.json
+    output_schema: schemas/health.output.schema.json
+    secret_inputs: []
+    bindings: {}
+  - name: diagnose
+    input_schema: schemas/empty.input.schema.json
+    output_schema: schemas/diagnose.output.schema.json
+    secret_inputs: []
+    bindings: {}
+  - name: restart_service
+    input_schema: schemas/restart_service.input.schema.json
+    output_schema: schemas/restart_service.output.schema.json
+    secret_inputs: []
+    bindings: {}
+  - name: verify_health
+    input_schema: schemas/empty.input.schema.json
+    output_schema: schemas/verify_health.output.schema.json
+    secret_inputs: []
+    bindings: {}
+  - name: report
+    input_schema: schemas/empty.input.schema.json
+    output_schema: schemas/health.output.schema.json
+    secret_inputs: []
+    bindings: {}
+capabilities:
+  supports_cancel: false
+  supports_health: false
+  supports_artifact_hints: false
+  supports_evidence_hints: true

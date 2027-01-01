@@ -6,14 +6,14 @@ steps to commands, services and MCP tools; workflows define their inputs,
 authority and ordering. Model-backed CLIs are optional participants.
 
 **Runtime: [Transist v0.3.0](https://github.com/transist-ai/transist/releases/tag/v0.3.0)**
-at `7e6ee5322efc0b383254d3408c98c4bda722d102`. All 17 demos restrict network
+at `7e6ee5322efc0b383254d3408c98c4bda722d102`. All 18 demos restrict network
 access. Eleven use managed HTTPS, which v0.2.0 lacks.
 **Full catalog acceptance is [blocked](docs/validation.md#managed-dispatch-platforms).**
 Managed dispatch supports only Apple Silicon macOS and Linux x86-64
 (GNU or Alpine musl). Linux ARM64 is unsupported for managed dispatch.
 The historical ARM64 gate and the ARM64-only Tika image cover different requirements.
 
-All **17 public packages** live under `plugins/<id>/`.
+All **18 public packages** live under `plugins/<id>/`.
 Plugins are [versioned independently](docs/authoring.md#plugin-version-policy).
 This is an **unsigned, source-only publication**, with no publisher-signed bundles
 or trust root. Original companion source is [Apache-2.0](LICENSE); vendored and
@@ -77,6 +77,7 @@ and partial handshake probes do not establish provider readiness.
 | Package | Adapter | Purpose |
 | --- | --- | --- |
 | [shell](plugins/shell/README.md) | `process` | Command execution and deterministic echo |
+| [device](plugins/device/README.md) | `process` | Offline device simulation, recovery and run evidence |
 | [git.cli](plugins/git.cli/README.md) | `process` | Branch/worktree operations and instruction-comment scanning |
 | [github.cli](plugins/github.cli/README.md) | `process` | Pull requests, approvals, mergeability and review projection |
 | [github.copilot.cli](plugins/github.copilot.cli/README.md) | `process` | Copilot CLI wrapper |

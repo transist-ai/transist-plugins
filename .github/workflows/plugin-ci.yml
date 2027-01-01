@@ -108,6 +108,7 @@ jobs:
       - name: Check catalog contracts and synthetic CONNECT/TLS
         run: |
           python3 -m pip install -r tests/requirements.txt
+          python3 -B -m unittest discover -s plugins/device/tests
           python3 -B tests/test_static_checks.py
           python3 -B tests/test_public_release.py
           python3 -B tests/test_document_contracts.py DocumentContractTests.test_finite_payload_and_vendored_provenance

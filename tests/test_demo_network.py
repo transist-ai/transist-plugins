@@ -70,7 +70,11 @@ class DemoNetworkTests(unittest.TestCase):
 
     def test_local_demos(self) -> None:
         """Local examples deny outbound traffic and retain existing plugin pins."""
-        for name, pin in (("shell", "0.1.0"), ("git.cli", "0.2.1")):
+        for name, pin in (
+            ("shell", "0.1.0"),
+            ("git.cli", "0.2.1"),
+            ("device", "0.1.0"),
+        ):
             path = gate.ROOT / "plugins" / name / "workflow.yaml"
             flow = gate.read_document(path)
             self.assertEqual(flow["version"], "0.1.1" if name == "shell" else pin)

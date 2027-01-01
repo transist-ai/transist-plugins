@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "device_id": {"const": "device-001"},
+    "service_state": {"enum": ["running", "failed"]},
+    "probe_available": {"type": "boolean"},
+    "restart_count": {"type": "integer", "minimum": 0},
+    "healthy": {"type": "boolean"}
+  },
+  "required": ["device_id", "service_state", "probe_available", "restart_count", "healthy"],
+  "additionalProperties": false
+}

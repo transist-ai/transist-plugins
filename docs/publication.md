@@ -33,7 +33,7 @@ version. Preserve prior bundles and homes for recovery.
 
 5. Review the export inventory, contents, modes and digest. Verify parity and
    run the complete documented gate against the exact export on both platforms.
-   Include all 17 offline packages, every installed runner and the additional
+   Include all 18 offline packages, every installed runner and the additional
    deterministic service suites. Run an independent Gitleaks scan of the
    export. Keep evidence outside it.
 6. Record source and dependency commit SHAs, runtime artifact and binary hashes,

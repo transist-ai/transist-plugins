@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "changed": {"type": "boolean"},
+    "restart_count": {"type": "integer", "minimum": 0}
+  },
+  "required": ["changed", "restart_count"],
+  "additionalProperties": false
+}

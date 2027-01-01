@@ -19,6 +19,7 @@ PACKAGES = frozenset(
         "anthropic",
         "codex.cli",
         "cursor.cli",
+        "device",
         "freehand.cli",
         "git.cli",
         "git.mcp",
@@ -88,6 +89,7 @@ class PublicReleaseTests(unittest.TestCase):
             "http": "0.2.0",
             "freehand.cli": "0.1.2",
             "git.cli": "0.2.1",
+            "device": "0.1.0",
         }.items():
             flow = yaml.safe_load(
                 (ROOT / "plugins" / package / "workflow.yaml").read_text()
@@ -114,7 +116,15 @@ class PublicReleaseTests(unittest.TestCase):
         self.assertEqual(
             managed,
             PACKAGES
-            - {"shell", "git.cli", "git.mcp", "ollama.cli", "text.http", "tika.http"},
+            - {
+                "device",
+                "shell",
+                "git.cli",
+                "git.mcp",
+                "ollama.cli",
+                "text.http",
+                "tika.http",
+            },
         )
 
     def test_active_documentation_uses_public_runtime(self) -> None:
