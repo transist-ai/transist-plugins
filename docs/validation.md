@@ -49,7 +49,7 @@ not prove readiness or sandbox enforcement.
 | Loopback | `text.http`: `http://127.0.0.1:18765`; `ollama.cli`: `127.0.0.1:11434` (host daemon unavailable in a Linux network namespace) |
 | HTTP adapter allowlist | `tika.http`: `tika.example.invalid:443` (placeholder service) |
 
-All 17 demos must pass `--strict`: zero blocked and zero unrestricted
+All 18 demos must pass `--strict`: zero blocked and zero unrestricted
 defaults. Static CI runs `--source-only` and checks
 the inventory, step overrides and inherited policies without calling Transist.
 It accepts only flat invokes. Cleanup, modules, conditional paths and other
@@ -189,7 +189,7 @@ python3 -B scripts/check_installed.py \
 gitleaks dir --redact --no-banner "$EXPORT"
 ```
 
-Require offline coverage for all 17 public packages and every registered
+Require offline coverage for all 18 public packages and every registered
 installed runner, with zero required-suite skips or zero-test substitutes. Use
 `scripts/check_installed.py --list` with the same binary and fixture arguments
 to record the runner inventory. The `runtime-compatibility` runner checks

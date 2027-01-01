@@ -41,6 +41,7 @@ class InstalledCheckerTests(unittest.TestCase):
         self.assertEqual(len(inventory), len(checker.RUNNERS))
         self.assertEqual(len({r.name for r in checker.RUNNERS}), len(checker.RUNNERS))
         self.assertIn("document-actions", checker.PACKAGES)
+        self.assertEqual([r.name for r in checker.select(["device"])], ["device"])
         self.assertEqual(
             [r.name for r in checker.select(["review-actions"])], ["review-actions"]
         )

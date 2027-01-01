@@ -54,6 +54,7 @@ RUNNERS = (
         ("runtime-compatibility",),
     ),
     Runner("http", "plugins/http/tests/e2e.py", ("http",)),
+    Runner("device", "plugins/device/tests/e2e.py", ("device",)),
     Runner("git-mcp", "plugins/git.mcp/tests/e2e.py", ("git.mcp",)),
     Runner("text-http", "plugins/text.http/tests/e2e.py", ("text.http",)),
     Runner("openai", "plugins/openai.compatible/tests/e2e.py", ("openai.compatible",)),

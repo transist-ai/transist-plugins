@@ -137,6 +137,7 @@ DEMOS.update(
             [("current_branch", "process:git.cli/current_branch", None)],
         ),
         "shell": ({"mode": "none"}, [("echo", "process:shell/echo", None)]),
+        "device": ({"mode": "none"}, [("health", "process:device/health", None)]),
         "git.mcp": (
             {"mode": "none"},
             [

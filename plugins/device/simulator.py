@@ -1,5 +1,7 @@
 """Disposable SQLite state for the device showcase."""
 
+from __future__ import annotations
+
 import os
 import sqlite3
 import stat
@@ -130,3 +132,17 @@ def restore_probe(directory: Path) -> None:
     """Make the probe available without changing other device state."""
     with closing(_connect(directory, writable=True)) as connection, connection:
         connection.execute("UPDATE device SET probe_available = 1")
+
+
+def restart_service(directory: Path) -> dict[str, bool | int]:
+    """Restart a failed service once and return the committed restart count."""
+    with closing(_connect(directory, writable=True)) as connection, connection:
+        state = _read(connection)
+        count = state["restart_count"]
+        if state["service_state"] == "running":
+            return {"changed": False, "restart_count": count}
+        count += 1
+        connection.execute(
+            "UPDATE device SET service_state = 'running', restart_count = ?", (count,)
+        )
+        return {"changed": True, "restart_count": count}

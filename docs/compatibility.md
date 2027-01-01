@@ -42,7 +42,7 @@ Read the release-pinned runtime documentation:
 - [Plugin manifest](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/plugin-manifest.md)
 - [Workflow schema](https://github.com/transist-ai/transist/blob/v0.3.0/docs/public/reference/workflow-schema.md)
 
-All 17 companion packages implement `transist.plugin.v1`.
+All 18 companion packages implement `transist.plugin.v1`.
 Plugins and workflows [evolve independently](authoring.md#plugin-version-policy);
 demo pins must match the respective local manifests. Runtime compatibility is a
 separate tested baseline, not implied by matching version numbers. Seven vendored test

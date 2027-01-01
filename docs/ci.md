@@ -44,12 +44,13 @@ allow comments cannot suppress findings. There are no fixture exceptions.
 The second job checks out the catalog and runtime in separate directories.
 It verifies the runtime commit and compares seven vendored schemas and two
 shell helpers byte for byte. It checks provenance, CI boundaries, exact CLI
-and admin version guards, package pins, step policies and tunnel pairs.
+and admin version guards, package pins, step policies and tunnel pairs. It also
+runs the Device simulator's unit tests.
 
 The transport tests build a local Go peer and launch plugin processes with
 synthetic credentials. They exercise successful and rejected CONNECT/TLS
 exchanges. The job builds only the pinned CLI with Rust 1.88.0 and `Cargo.lock`.
-It runs `workflows explain` for all 17 demos, including the restricted
+It runs `workflows explain` for all 18 demos, including the restricted
 [HTTP example](../plugins/http/workflow.yaml) for `httpbin.org:443`.
 The strict gate fails on a missing restriction or unexpected destination.
 
@@ -82,6 +83,7 @@ done
 for helper in plugins/shell/{process_lifecycle,process_runner}.py; do
   cmp "$helper" "$RUNTIME/$helper"
 done
+python3 -B -m unittest discover -s plugins/device/tests
 python3 -B tests/test_static_checks.py
 python3 -B tests/test_public_release.py
 python3 -B tests/test_document_contracts.py DocumentContractTests.test_finite_payload_and_vendored_provenance

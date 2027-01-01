@@ -1,5 +1,6 @@
 """Focused tests for disposable device state."""
 
+from concurrent.futures import ThreadPoolExecutor
 import sqlite3
 import subprocess
 import sys
@@ -17,7 +18,7 @@ class SimulatorTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
 
     def test_scenarios_and_isolation(self) -> None:
         expected = {
@@ -55,6 +56,33 @@ class SimulatorTests(unittest.TestCase):
         before["probe_available"] = True
         self.assertEqual(simulator.read_state(path), before)
 
+    def test_concurrent_restarts_change_only_once(self) -> None:
+        path = self.root / "device"
+        simulator.create(path, "probe-down")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(simulator.restart_service, (path, path)))
+        self.assertEqual(sorted(result["changed"] for result in results), [False, True])
+        self.assertTrue(all(result["restart_count"] == 1 for result in results))
+        self.assertEqual(
+            simulator.read_state(path),
+            {
+                "device_id": "device-001",
+                "service_state": "running",
+                "probe_available": False,
+                "restart_count": 1,
+            },
+        )
+
+    def test_restart_overflow_preserves_state(self) -> None:
+        path = self.root / "device"
+        simulator.create(path, "failed")
+        with sqlite3.connect(path / simulator.DATABASE) as connection:
+            connection.execute("UPDATE device SET restart_count = ?", (2**63 - 1,))
+        before = simulator.read_state(path)
+        with self.assertRaises(OverflowError):
+            simulator.restart_service(path)
+        self.assertEqual(simulator.read_state(path), before)
+
     def test_repeated_setup_and_unknown_scenario(self) -> None:
         path = self.root / "device"
         simulator.create(path, "failed")
@@ -69,7 +97,11 @@ class SimulatorTests(unittest.TestCase):
         path = self.root / "empty"
         path.mkdir()
         for candidate in (path, self.root / "missing"):
-            for operation in (simulator.read_state, simulator.restore_probe):
+            for operation in (
+                simulator.read_state,
+                simulator.restore_probe,
+                simulator.restart_service,
+            ):
                 with self.assertRaises(ValueError):
                     operation(candidate)
         self.assertFalse((path / simulator.DATABASE).exists())

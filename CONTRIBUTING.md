@@ -154,6 +154,7 @@ selects only the finite Step 7 Git/GitHub action fixture (typed approvals,
 mergeability, pre/post review projection and instruction scanning). This runner
 is also included by either `--package git.cli` or `--package github.cli`; those
 package selectors additionally retain their existing lifecycle/document runners.
+`--package device` runs only the Device simulator's installed workflow checks.
 New installed suites require an explicit `Runner` entry. Each runner receives
 `TRANSIST_BIN`, `TRANSIST_ADMIN_BIN`,
 `TRANSIST_FIXTURE_BASE` and isolated fixture storage; direct invocation must
